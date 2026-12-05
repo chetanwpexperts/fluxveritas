@@ -30,13 +30,14 @@ class BusinessGoalsTest extends TestCase {
         $this->post('/goals/'.$goal->id.'/observe')->assertStatus(429);
         $this->post('/projects',['name'=>'Project'])->assertRedirect();
         $id=DB::table('projects')->value('id');
+        $this->post('/projects/'.$id.'/members',['user_id'=>$owner->id,'add'=>1])->assertRedirect();
         $this->post('/projects/'.$id.'/tasks',['title'=>'Overdue task','assigned_to'=>$owner->id,'due_date'=>now()->utc()->subDay()->toDateString()])->assertRedirect();
         $this->travel(1)->days();
         $this->post('/goals/'.$goal->id.'/observe')->assertRedirect();
         $last=BusinessGoalObservation::orderByDesc('id')->firstOrFail();
         $this->assertSame(1,$last->observed_value);$this->assertSame('past_due',$last->assessment);
         DB::table('tasks')->update(['status'=>'completed']);
-        $this->travel(2)->minutes();
+        $this->travelTo(now()->addMinutes(2));
         $this->post('/goals/'.$goal->id.'/observe')->assertRedirect();
         $this->assertSame('target_met',BusinessGoalObservation::orderByDesc('id')->firstOrFail()->assessment);
         $this->get('/goals/'.$goal->id)->assertOk()->assertSee('target met');
