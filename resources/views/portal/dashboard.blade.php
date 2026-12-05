@@ -8,5 +8,6 @@
 <section class="panel"><h2>Analytics</h2><p class="muted">Observed event counts and activity timeline. No synthetic statistics.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('intelligence.index') }}">Open intelligence</a>@endif</section>
 <section class="panel"><h2>Business rules</h2><p class="muted">Configure deterministic conditions and review internal alerts.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('rules.index') }}">Manage rules</a>@endif</section>
 <section class="panel"><h2>Automation</h2><p class="muted">Rule-triggered internal review workflows and approvals.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('workflows.index') }}">Manage workflows</a>@endif</section>
+<section class="panel"><h2>FluxMCP</h2><p class="muted">Discover tools from approved remote servers.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('mcp.index') }}">MCP connections</a>@endif</section>
 </div>
 @endsection
