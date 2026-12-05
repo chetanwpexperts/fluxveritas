@@ -16,6 +16,11 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function () {
     Route::middleware('throttle:10,1')->prefix('mcp')->group(function(){
+        Route::get('/execution',[\App\Http\Controllers\McpExecutionController::class,'index'])->name('mcp.execution');
+        Route::post('/{id}/permissions',[\App\Http\Controllers\McpExecutionController::class,'permissions'])->whereNumber('id')->name('mcp.permissions');
+        Route::post('/{id}/request',[\App\Http\Controllers\McpExecutionController::class,'requestRun'])->whereNumber('id')->name('mcp.request');
+        Route::post('/runs/{id}/decide',[\App\Http\Controllers\McpExecutionController::class,'decide'])->whereNumber('id')->name('mcp.decide');
+        Route::post('/runs/{id}/clear',[\App\Http\Controllers\McpExecutionController::class,'clear'])->whereNumber('id')->name('mcp.clear');
         Route::get('/',[\App\Http\Controllers\McpController::class,'index'])->name('mcp.index');
         Route::post('/',[\App\Http\Controllers\McpController::class,'save'])->name('mcp.save');
         Route::post('/{id}/discover',[\App\Http\Controllers\McpController::class,'discover'])->whereNumber('id')->name('mcp.discover');
