@@ -17,8 +17,8 @@ final class EntityMapping {
             'project'=>DB::table('projects as r')->where('r.organization_id',$org)->select('r.id','r.name as label'),
             'connection'=>DB::table('tool_connections as r')->where('r.organization_id',$org)->select('r.id','r.resource as label'),
             'webhook_source'=>DB::table('webhook_sources as r')->where('r.organization_id',$org)->select('r.id','r.name as label'),
-            'poll_event'=>DB::table('integration_events as r')->join('tool_connections as c','c.id','=','r.tool_connection_id')->where('c.organization_id',$org)->select('r.id','r.external_id as label','r.kind','r.occurred_at','c.resource as source'),
-            'webhook_event'=>DB::table('webhook_events as r')->join('webhook_sources as s','s.id','=','r.webhook_source_id')->where('s.organization_id',$org)->select('r.id','r.external_id as label','r.kind','r.occurred_at','s.name as source'),
+            'poll_event'=>DB::table('integration_events as r')->join('tool_connections as c','c.id','=','r.tool_connection_id')->where('c.organization_id',$org)->select('r.id','r.external_id as label','r.kind','r.occurred_at','c.resource as source','c.id as source_id')->selectRaw("'connection' as source_type"),
+            'webhook_event'=>DB::table('webhook_events as r')->join('webhook_sources as s','s.id','=','r.webhook_source_id')->where('s.organization_id',$org)->select('r.id','r.external_id as label','r.kind','r.occurred_at','s.name as source','s.id as source_id')->selectRaw("'webhook_source' as source_type"),
             default=>throw new \InvalidArgumentException('Unknown record type.'),
         };
     }
