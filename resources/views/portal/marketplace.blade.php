@@ -1,7 +1,7 @@
 @extends('portal.layout')
 @section('title','Integration marketplace')
 @section('content')
-<section class="panel hero"><p class="eyebrow">FluxConnect / Discover</p><h1>Connect your business tools</h1><p class="muted">Bring events from your existing applications into one workspace. AI is optional. Each connector has its own permissions and setup requirements.</p><a class="btn secondary" href="{{ route('tools.index') }}">Manage connections</a></section>
+<section class="panel hero"><p class="eyebrow">FluxConnect / Discover</p><h1>Connect your business tools</h1><p class="muted">Bring events from your existing applications into one workspace. AI is optional. Each connector has its own permissions and setup requirements.</p><a class="btn secondary" href="{{ route('tools.index') }}">Manage connections</a> <a class="btn secondary" href="{{ route('mapping.index') }}">Data mapping lab</a></section>
 <form class="panel marketplace-filters" method="get" action="{{ route('marketplace.index') }}">
 <label>Search integrations<input name="q" value="{{ $q }}" maxlength="100" placeholder="Search GitHub, payments, databases…"></label>
 <label>Category<select name="category"><option value="">All categories</option>@foreach($categories as $item)<option @selected($category===$item)>{{ $item }}</option>@endforeach</select></label>

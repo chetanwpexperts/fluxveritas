@@ -10,6 +10,7 @@
 @elseif($driver==='gitlab')
 <p>Create a project-scoped token with read_api access on GitLab.com. Find the numeric project ID in the project settings.</p>
 @else
+<p><a href="{{ route('mapping.index') }}">Preview JSON mapping with synthetic data</a></p>
 <p>Ask the deployment operator to approve the exact HTTPS hostname. Prepare a read-only bearer token or API key and identify the JSON paths for event ID, kind and timestamp.</p>
 @endif
 <p>Only normalized event metadata is imported. Do not supply administrator tokens or personal data in event identifiers.</p></section>

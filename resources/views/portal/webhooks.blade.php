@@ -1,6 +1,7 @@
 @extends('portal.layout')
 @section('title','Inbound webhooks')
 @section('content')
+<p><a href="{{ route('mapping.index') }}">Preview JSON mapping with synthetic data</a></p>
 <p><a href="{{ route('tools.index') }}">Back to integrations</a></p>
 <section class="panel"><h1>Inbound webhooks</h1><p>Accept signed events from external tools or a customer-controlled adapter. Only event ID, type and timestamp are retained. Do not put personal information into those fields.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
