@@ -8,6 +8,8 @@ use App\Models\Organization;
 
 Route::get('/', fn () => view('landing.index'));
 Route::middleware('guest')->group(function () {
+    Route::get('/join',[\App\Http\Controllers\MembershipController::class,'acceptForm'])->name('members.accept.form');
+    Route::post('/join',[\App\Http\Controllers\MembershipController::class,'accept'])->middleware('throttle:5,1')->name('members.accept');
     Route::view('/login','portal.auth',['register'=>false])->name('login');
     Route::view('/register','portal.auth',['register'=>true])->name('register');
     Route::post('/login',[PortalAuthController::class,'login'])->middleware('throttle:5,1');
@@ -15,6 +17,12 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function () {
+    Route::middleware('throttle:30,1')->prefix('members')->group(function(){
+        Route::get('/',[\App\Http\Controllers\MembershipController::class,'index'])->name('members.index');
+        Route::post('/invite',[\App\Http\Controllers\MembershipController::class,'invite'])->name('members.invite');
+        Route::post('/invitations/{id}/revoke',[\App\Http\Controllers\MembershipController::class,'revoke'])->whereNumber('id')->name('members.revoke');
+        Route::post('/{id}/update',[\App\Http\Controllers\MembershipController::class,'update'])->whereNumber('id')->name('members.update');
+    });
     Route::middleware('throttle:10,1')->prefix('mcp')->group(function(){
         Route::get('/execution',[\App\Http\Controllers\McpExecutionController::class,'index'])->name('mcp.execution');
         Route::post('/{id}/permissions',[\App\Http\Controllers\McpExecutionController::class,'permissions'])->whereNumber('id')->name('mcp.permissions');
