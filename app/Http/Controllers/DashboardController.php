@@ -7,7 +7,7 @@ use App\FluxIntelligence\EventFeed;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 final class DashboardController extends Controller {
-    public function index(Request $request,ProjectAccess $access,EventFeed $feed,\App\Portal\CommandCenter $center){
+    public function index(Request $request,ProjectAccess $access,EventFeed $feed,\App\Portal\CommandCenter $center,\App\Portal\DashboardPreferences $preferences){
         $user=$request->user();$org=(int)$user->organization_id;
         $organization=Organization::findOrFail($org);
         $projects=$access->projects($user);
@@ -21,7 +21,8 @@ final class DashboardController extends Controller {
         if($user->role==='owner'){
             $metrics[]=['label'=>'Open alerts','value'=>DB::table('business_alerts as a')->join('business_rules as r','r.id','=','a.business_rule_id')->where('r.organization_id',$org)->whereNull('a.acknowledged_at')->count(),'detail'=>'Unacknowledged alerts'];
         }
-        $command=$center->snapshot($user);
-        return view('portal.dashboard',compact('organization','metrics','command'));
+        $display=$preferences->get($request);
+        $command=$center->snapshot($user,$display['days']);
+        return view('portal.dashboard',compact('organization','metrics','command','display'));
     }
 }

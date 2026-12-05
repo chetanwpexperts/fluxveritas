@@ -2,8 +2,12 @@
 @section('title','Overview')
 @section('content')
 <section class="panel hero"><p class="eyebrow muted">Organization workspace</p><h1>{{ $organization->name }}</h1><p>Welcome, {{ auth()->user()->name }}. Connect your tools, understand activity and manage your projects from one workspace.</p><p class="muted">Your workspace works without an AI subscription. No fabricated activity or individual performance scores.</p></section>
+<p><a class="btn secondary" href="{{ route('dashboard.preferences') }}">Customize dashboard</a> <a class="btn secondary" href="{{ route('reports.index') }}">Reports</a></p>
+@if(in_array('projects',$display['sections'],true))
 <div class="grid metric-grid">@foreach($metrics as $metric)<section class="panel metric"><div class="metric-label">{{ $metric['label'] }}</div><div class="metric-number">{{ number_format($metric['value']) }}</div><div class="muted">{{ $metric['detail'] }}</div></section>@endforeach</div>
+@endif
 @include('portal.command-center')
+@if(in_array('modules',$display['sections'],true))
 <h2 class="section-title">Your workspace</h2>
 @php
 $user=auth()->user();$owner=$user->role==='owner';
@@ -23,4 +27,5 @@ $modules=[
 ];
 @endphp
 <div class="grid">@foreach($modules as [$name,$icon,$description,$route,$allowed])@if($allowed)<section class="panel module-card"><span class="module-mark" aria-hidden="true">{{ $icon }}</span><h2>{{ $name }}</h2><p class="muted">{{ $description }}</p><a class="btn secondary" href="{{ route($route) }}">Open {{ $name }}</a></section>@endif @endforeach</div>
+@endif
 @endsection

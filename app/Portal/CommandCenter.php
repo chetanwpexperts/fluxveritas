@@ -5,7 +5,7 @@ use App\FluxIntelligence\EventFeed;
 use Illuminate\Support\Facades\DB;
 final class CommandCenter {
     public function __construct(private ProjectAccess $access,private EventFeed $feed){}
-    public function snapshot(User $user): array {
+    public function snapshot(User $user,int $period=7): array {
         $org=(int)$user->organization_id;
         $active=$this->access->projects($user)->where('status','active');
         $tasks=DB::table('tasks')->whereIn('project_id',(clone $active)->select('id'))->whereIn('status',['pending','in_progress']);
@@ -18,14 +18,14 @@ final class CommandCenter {
             'activity'=>null,'operations'=>null];
         if(Permissions::allows($user,'analytics.read')){
             $today=now()->utc()->startOfDay();
-            $base=$this->feed->period($org,7);
+            $base=$this->feed->period($org,$period);
             $days=(clone $base)->selectRaw('DATE(occurred_at) as day, count(*) as total')->groupByRaw('DATE(occurred_at)')->pluck('total','day');
             $trend=[];
-            for($i=6;$i>=0;$i--){
+            for($i=$period-1;$i>=0;$i--){
                 $day=$today->copy()->subDays($i)->toDateString();
                 $trend[]=['day'=>$day,'total'=>(int)($days[$day]??0)];
             }
-            $result['activity']=['trend'=>$trend,'total'=>array_sum(array_column($trend,'total')),
+            $result['activity']=['period'=>$period,'trend'=>$trend,'total'=>array_sum(array_column($trend,'total')),
                 'sources'=>(clone $base)->select('source_type')->selectRaw('count(*) as total')->groupBy('source_type')->orderBy('source_type')->get()];
         }
         if($user->role==='owner'){

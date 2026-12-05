@@ -82,6 +82,13 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::get('/assistant',[\App\Http\Controllers\BusinessAssistantController::class,'index'])->name('assistant.index');
         Route::post('/assistant',[\App\Http\Controllers\BusinessAssistantController::class,'ask'])->name('assistant.ask');
     });
+    Route::middleware('throttle:30,1')->group(function(){
+        Route::get('/reports',[\App\Http\Controllers\WorkspaceReportController::class,'index'])->name('reports.index');
+        Route::get('/reports/export',[\App\Http\Controllers\WorkspaceReportController::class,'export'])->name('reports.export');
+        Route::get('/dashboard/preferences',[\App\Http\Controllers\WorkspaceReportController::class,'preferences'])->name('dashboard.preferences');
+        Route::post('/dashboard/preferences',[\App\Http\Controllers\WorkspaceReportController::class,'savePreferences'])->name('dashboard.preferences.save');
+        Route::post('/dashboard/preferences/reset',[\App\Http\Controllers\WorkspaceReportController::class,'resetPreferences'])->name('dashboard.preferences.reset');
+    });
     Route::get('/dashboard',[\App\Http\Controllers\DashboardController::class,'index'])->name('dashboard');
     Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
         Route::get('/', [\App\Http\Controllers\WebhookSourceController::class,'index'])->name('webhooks.index');
