@@ -1,7 +1,7 @@
 @extends('portal.layout')
 @section('title','Entity relationships')
 @section('content')
-<p><a href="{{ route('entities.index') }}">Back to entities</a></p>
+<p><a href="{{ route('entities.index') }}">Back to entities</a> · <a href="{{ route('conflicts.show',$entity->id) }}">Analyze conflicts</a></p>
 <section class="panel hero"><p class="eyebrow">{{ $entity->type }}</p><h1>{{ $entity->name }}</h1><p>Owner-confirmed relationships to existing workspace records. No external data is modified.</p>@if(session('status'))<p role="status">{{ session('status') }}</p>@endif</section>
 <section class="panel"><h2>Linked records</h2>
 @forelse($links as $item)

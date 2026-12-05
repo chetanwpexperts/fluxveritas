@@ -93,6 +93,12 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/dashboard/preferences/reset',[\App\Http\Controllers\WorkspaceReportController::class,'resetPreferences'])->name('dashboard.preferences.reset');
     });
     Route::get('/billing',[\App\Http\Controllers\BillingController::class,'index'])->middleware('throttle:20,1')->name('billing.index');
+    Route::middleware('throttle:20,1')->prefix('conflicts')->group(function(){
+        Route::get('/',[\App\Http\Controllers\ConflictController::class,'index'])->name('conflicts.index');
+        Route::get('/{id}',[\App\Http\Controllers\ConflictController::class,'show'])->whereNumber('id')->name('conflicts.show');
+        Route::post('/{id}/comparisons',[\App\Http\Controllers\ConflictController::class,'add'])->whereNumber('id')->name('conflicts.add');
+        Route::delete('/{id}/comparisons/{pairId}',[\App\Http\Controllers\ConflictController::class,'remove'])->whereNumber('id')->whereNumber('pairId')->name('conflicts.remove');
+    });
     Route::middleware('throttle:30,1')->prefix('entities')->group(function(){
         Route::get('/',[\App\Http\Controllers\EntityMappingController::class,'index'])->name('entities.index');
         Route::post('/',[\App\Http\Controllers\EntityMappingController::class,'create'])->name('entities.create');
