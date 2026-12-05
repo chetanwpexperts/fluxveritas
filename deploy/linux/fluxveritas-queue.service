@@ -1,0 +1,23 @@
+[Unit]
+Description=FluxVeritas queue worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fluxveritas
+Group=fluxveritas
+WorkingDirectory=/srv/fluxveritas/current
+ExecStart=/usr/bin/php artisan queue:work database --sleep=3 --tries=1 --timeout=45 --max-time=3600
+Restart=always
+RestartSec=5
+TimeoutStopSec=65
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

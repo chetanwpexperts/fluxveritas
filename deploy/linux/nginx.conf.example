@@ -1,0 +1,29 @@
+# TEMPLATE ONLY. Substitute the hostname, certificate paths, root and dedicated FPM socket.
+# Install only after reviewing the current virtual host and running nginx -t.
+server {
+    listen 443 ssl;
+    server_name flux.example.invalid;
+    ssl_certificate /etc/letsencrypt/live/flux.example.invalid/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/flux.example.invalid/privkey.pem;
+    root /srv/fluxveritas/current/public;
+    index index.php;
+    client_max_body_size 128k;
+    server_tokens off;
+    # Do not log URLs containing reset or invitation tokens.
+    access_log off;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    location ~ /\. { deny all; }
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $realpath_root/index.php;
+        fastcgi_param DOCUMENT_ROOT $realpath_root;
+        fastcgi_param HTTPS on;
+        fastcgi_pass unix:/run/php/fluxveritas.sock;
+        fastcgi_read_timeout 60s;
+    }
+    location ~ \.php(?:/|$) { return 404; }
+}
