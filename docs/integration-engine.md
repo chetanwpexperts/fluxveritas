@@ -24,3 +24,6 @@ Owners create a source with three dot-separated JSON mapping paths. POST JSON (m
 
 ## Custom REST polling
 Disabled by default. Deployment operator sets FLUXCONNECT_REST_HOSTS to exact vetted hostnames. HTTPS GET only, no userinfo, query, explicit ports, redirects or arbitrary headers. Bearer or X-API-Key authentication. IPv4 DNS checked on each request and pinned via cURL, proxy disabled; deploy with network egress restrictions as defense in depth. Response capped at 1 MiB and 100 items, configurable dot paths, no raw payload retained. Real network tests and egress verification are required before enabling on public SaaS. No pagination, arbitrary headers or connection-specific host approvals yet. Manual sync acts as connection test.
+
+## Unified intelligence read model
+The owner-only intelligence page combines polling and webhook records via a tenant-scoped SQL UNION ALL without copying data. Filters cover UTC calendar periods (7/30/90 days), source type and a paginated timeline. Counts represent observed imported records only; incomplete imports and overlapping sources must not be interpreted as performance or total activity. Deleting a connection removes its records from the feed. No AI calls. Rules, anomaly detection and notifications are separate pending features.

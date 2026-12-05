@@ -15,6 +15,7 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function () {
+    Route::get('/intelligence', [\App\Http\Controllers\IntelligenceController::class,'index'])->name('intelligence.index');
     Route::get('/dashboard', fn () => view('portal.dashboard', [
         'organization'=>Organization::findOrFail(auth()->user()->organization_id),
     ]))->name('dashboard');
