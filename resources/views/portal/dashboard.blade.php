@@ -12,6 +12,7 @@
 @php
 $user=auth()->user();$owner=$user->role==='owner';
 $modules=[
+['Business goals','◎','Define measurable targets and record progress.','goals.index',$owner],
 ['Business memory','▤','Record decisions and review historical evidence.','memory.index',$owner],
 ['Evidence center','◎','Inspect supporting records and evidence-backed review guidance.','evidence.index',true],
 ['Business assistant','✧','Ask supported questions about your workspace without AI.','assistant.index',true],

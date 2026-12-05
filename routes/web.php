@@ -93,6 +93,13 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/dashboard/preferences/reset',[\App\Http\Controllers\WorkspaceReportController::class,'resetPreferences'])->name('dashboard.preferences.reset');
     });
     Route::get('/billing',[\App\Http\Controllers\BillingController::class,'index'])->middleware('throttle:20,1')->name('billing.index');
+    Route::middleware('throttle:20,1')->prefix('goals')->group(function(){
+        Route::get('/',[\App\Http\Controllers\BusinessGoalController::class,'index'])->name('goals.index');
+        Route::post('/',[\App\Http\Controllers\BusinessGoalController::class,'create'])->name('goals.create');
+        Route::get('/{id}',[\App\Http\Controllers\BusinessGoalController::class,'show'])->whereNumber('id')->name('goals.show');
+        Route::post('/{id}/observe',[\App\Http\Controllers\BusinessGoalController::class,'observe'])->whereNumber('id')->name('goals.observe');
+        Route::post('/{id}/archive',[\App\Http\Controllers\BusinessGoalController::class,'archive'])->whereNumber('id')->name('goals.archive');
+    });
     Route::middleware('throttle:20,1')->prefix('memory')->group(function(){
         Route::get('/',[\App\Http\Controllers\BusinessMemoryController::class,'index'])->name('memory.index');
         Route::post('/',[\App\Http\Controllers\BusinessMemoryController::class,'create'])->name('memory.create');
