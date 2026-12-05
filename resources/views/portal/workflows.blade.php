@@ -2,7 +2,7 @@
 @section('title','Automation workflows')
 @section('content')
 <p><a href="{{ route('dashboard') }}">Back to workspace</a></p>
-<section class="panel"><h1>Flux Automation</h1><p>Trigger internal review items from new rule alerts. No AI or external actions. Approval is required unless explicitly disabled for this internal action.</p>
+<section class="panel"><h1>Flux Automation</h1><p><a class="btn" href="{{ route('workflows.builder') }}">Open visual workflow builder</a></p><p>Trigger internal review items from new rule alerts. No AI or external actions. Approval is required unless explicitly disabled for this internal action.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<p role="alert">Check workflow fields.</p>@endif
 <form method="post" action="{{ route('workflows.create') }}">@csrf
@@ -11,7 +11,7 @@
 <label>Action<select name="action"><option value="create_review_item">Create internal review item</option></select></label>
 <label>Approval<select name="requires_approval"><option value="1">Require owner approval</option><option value="0">Execute automatically</option></select></label>
 <button>Create workflow</button></form></section>
-<section class="panel"><h2>Workflows</h2>@forelse($workflows as $w)<p>{{ $w->name }} — {{ $w->enabled?'Enabled':'Disabled' }}</p>
+<section class="panel"><h2>Workflows</h2>@forelse($workflows as $w)<p>{{ $w->name }} — {{ $w->enabled?'Enabled':'Disabled' }} · <a href="{{ route('workflows.diagram',$w->id) }}">View diagram</a></p>
 @if($w->enabled)<form method="post" action="{{ route('workflows.disable',$w->id) }}">@csrf<button>Disable and cancel pending runs</button></form>@endif
 @empty<p>No workflows.</p>@endforelse
 <p>@if($workflows->previousPageUrl())<a href="{{ $workflows->previousPageUrl() }}">Previous</a>@endif @if($workflows->nextPageUrl())<a href="{{ $workflows->nextPageUrl() }}">Next</a>@endif</p></section>

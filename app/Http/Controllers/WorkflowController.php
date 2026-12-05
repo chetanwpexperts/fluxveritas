@@ -23,11 +23,12 @@ final class WorkflowController extends Controller {
         $org=$this->org($request);
         $data=$request->validate(['business_rule_id'=>['required','integer'],'name'=>['required','string','max:120'],
             'action'=>['required','in:'.implode(',',array_keys(ActionRegistry::ACTIONS))],'requires_approval'=>['required','boolean']]);
-        DB::transaction(function() use($org,$data){
+        $workflow=DB::transaction(function() use($org,$data){
             $rule=BusinessRule::where('organization_id',$org)->lockForUpdate()->findOrFail($data['business_rule_id']);
             abort_if(Workflow::where('business_rule_id',$rule->id)->count()>=10,422,'Maximum 10 workflows per rule.');
-            Workflow::create($data);
+            return Workflow::create($data);
         });
+        if($request->boolean('visual_builder')){return redirect()->route('workflows.diagram',$workflow->id)->with('status','Workflow saved. Future alerts will trigger it.');}
         return back()->with('status','Workflow saved. Future alerts will trigger it.');
     }
     public function decide(Request $request,int $id,WorkflowEngine $engine){

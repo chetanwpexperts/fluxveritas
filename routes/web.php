@@ -62,6 +62,8 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
     });
     Route::middleware('throttle:30,1')->prefix('workflows')->group(function(){
         Route::get('/',[\App\Http\Controllers\WorkflowController::class,'index'])->name('workflows.index');
+        Route::get('/builder',[\App\Http\Controllers\WorkflowBuilderController::class,'index'])->name('workflows.builder');
+        Route::get('/{id}/diagram',[\App\Http\Controllers\WorkflowBuilderController::class,'show'])->whereNumber('id')->name('workflows.diagram');
         Route::post('/',[\App\Http\Controllers\WorkflowController::class,'create'])->name('workflows.create');
         Route::post('/runs/{id}/decide',[\App\Http\Controllers\WorkflowController::class,'decide'])->whereNumber('id')->name('workflows.decide');
         Route::post('/{id}/disable',[\App\Http\Controllers\WorkflowController::class,'disable'])->whereNumber('id')->name('workflows.disable');
