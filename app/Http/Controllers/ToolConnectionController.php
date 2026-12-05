@@ -11,9 +11,9 @@ final class ToolConnectionController extends Controller {
         return (int)$request->user()->organization_id;
     }
     public function index(Request $request) {
-        $connections=ToolConnection::where('organization_id',$this->org($request))->orderBy('id')->get();
-        $counts=IntegrationEvent::whereIn('tool_connection_id',$connections->pluck('id'))->selectRaw('tool_connection_id, count(*) as total')->groupBy('tool_connection_id')->pluck('total','tool_connection_id');
-        $runs=SyncRun::whereIn('tool_connection_id',$connections->pluck('id'))->orderByDesc('id')->get()->unique('tool_connection_id')->keyBy('tool_connection_id');
+        $connections=ToolConnection::where('organization_id',$this->org($request))->orderBy('id')->simplePaginate(25,['id','driver','resource','last_synced_at','auto_sync']);
+        $counts=IntegrationEvent::whereIn('tool_connection_id',$connections->getCollection()->pluck('id'))->selectRaw('tool_connection_id, count(*) as total')->groupBy('tool_connection_id')->pluck('total','tool_connection_id');
+        $runs=SyncRun::whereIn('id',SyncRun::whereIn('tool_connection_id',$connections->getCollection()->pluck('id'))->selectRaw('max(id)')->groupBy('tool_connection_id'))->get()->keyBy('tool_connection_id');
         return view('portal.integrations',compact('connections','counts','runs'));
     }
     public function save(Request $request) {

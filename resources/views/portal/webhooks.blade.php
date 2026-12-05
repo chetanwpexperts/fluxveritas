@@ -16,4 +16,5 @@
 <form method="post" action="{{ route('webhooks.rotate',$source->id) }}">@csrf<button>Rotate secret (invalidates old secret)</button></form>
 <form method="post" action="{{ route('webhooks.remove',$source->id) }}">@csrf @method('DELETE')<button>Delete source and events</button></form></section>
 @endforeach
+<p>@if($sources->previousPageUrl())<a href="{{ $sources->previousPageUrl() }}">Previous</a>@endif @if($sources->nextPageUrl())<a href="{{ $sources->nextPageUrl() }}">Next</a>@endif</p>
 @endsection

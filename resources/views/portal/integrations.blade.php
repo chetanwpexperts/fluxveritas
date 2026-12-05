@@ -31,4 +31,5 @@
 <form method="post" action="{{ route('tools.schedule',$connection->id) }}">@csrf<input type="hidden" name="auto_sync" value="{{ $connection->auto_sync ? 0 : 1 }}"><button>{{ $connection->auto_sync ? 'Disable hourly sync' : 'Enable hourly sync' }}</button></form>
 <form method="post" action="{{ route('tools.remove',$connection->id) }}">@csrf @method('DELETE')<button>Disconnect and delete imported records</button></form></section>
 @endforeach
+<p>@if($connections->previousPageUrl())<a href="{{ $connections->previousPageUrl() }}">Previous</a>@endif @if($connections->nextPageUrl())<a href="{{ $connections->nextPageUrl() }}">Next</a>@endif</p>
 @endsection

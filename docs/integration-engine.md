@@ -60,3 +60,6 @@ Owner/admin edit active projects, archive/restore without deleting tasks, update
 
 ## Initial production security hardening
 See docs/security-hardening.md for preflight command, implemented protections and outstanding audit scope. Production is not certified ready.
+
+## Database performance
+See docs/database-performance.md for bounded connection listings, latest-run SQL query, index migration and disposable database CI. Historical migration rollback is unsafe on established databases; do not use it for production recovery.
