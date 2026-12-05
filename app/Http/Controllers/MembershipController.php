@@ -37,7 +37,7 @@ final class MembershipController extends Controller {
             abort_if(User::whereRaw('LOWER(email) = ?',[$email])->exists(),422,'Email unavailable.');
             MemberInvitation::where('organization_id',$org)->where('email',$email)->whereNull('accepted_at')->whereNull('revoked_at')->update(['revoked_at'=>now()]);
             $reserved=MemberInvitation::where('organization_id',$org)->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at','>',now())->count();
-            abort_if(User::where('organization_id',$org)->count()+$reserved >= $organization->max_employees,422,'Member limit reached.');
+            abort_if(User::where('organization_id',$org)->count()+$reserved >= min((int)$organization->max_employees,\App\Portal\PlanCatalog::cap('members',$org)),422,'Member limit reached.');
             $invite=MemberInvitation::create(['organization_id'=>$org,'email'=>$email,'role'=>$data['role'],'token_hash'=>hash('sha256',$token),'expires_at'=>now()->addHours(48)]);
             $this->audit($org,$request->user()->id,'invitation.created',$invite->id,['role'=>$data['role']]);
         });
@@ -53,7 +53,7 @@ final class MembershipController extends Controller {
             $org=Organization::whereKey($initial->organization_id)->lockForUpdate()->firstOrFail();
             $invite=MemberInvitation::where('token_hash',$hash)->lockForUpdate()->firstOrFail();
             abort_if($invite->accepted_at||$invite->revoked_at||$invite->expires_at->lte(now())||!in_array($invite->role,Permissions::ROLES,true),422,'Invitation invalid or expired.');
-            abort_if(User::whereRaw('LOWER(email) = ?',[$invite->email])->exists()||User::where('organization_id',$org->id)->count()>=$org->max_employees,422,'Invitation unavailable.');
+            abort_if(User::whereRaw('LOWER(email) = ?',[$invite->email])->exists()||User::where('organization_id',$org->id)->count()>=min((int)$org->max_employees,\App\Portal\PlanCatalog::cap('members',(int)$org->id)),422,'Invitation unavailable.');
             $user=new User(['name'=>$data['name'],'email'=>$invite->email,'password'=>$data['password']]);
             $user->organization_id=$org->id;$user->role=$invite->role;$user->is_active=true;$user->save();
             $invite->update(['accepted_at'=>now()]);

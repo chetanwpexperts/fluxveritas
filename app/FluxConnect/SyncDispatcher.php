@@ -18,7 +18,7 @@ final class SyncDispatcher {
             if ($active) { return [$active,false]; }
             $today=SyncRun::whereIn('tool_connection_id',ToolConnection::where('organization_id',$organizationId)->select('id'))
                 ->where('created_at','>=',now()->utc()->startOfDay())->count();
-            if($today>=ResourceLimits::limit('daily_syncs')){return [null,false];}
+            if($today>=ResourceLimits::limit('daily_syncs',$organizationId)){return [null,false];}
             return [SyncRun::create(['tool_connection_id'=>$connection->id,'status'=>'queued']),true];
         });
         if (!$run) { return null; }
