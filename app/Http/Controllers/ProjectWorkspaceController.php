@@ -51,16 +51,21 @@ final class ProjectWorkspaceController extends Controller {
     public function show(Request $request,int $id){
         $user=$request->user();$project=$this->access->project($user,$id);$manage=$this->access->manage($user);
         $members=DB::table('project_members as pm')->join('users as u','u.id','=','pm.user_id')->where('pm.project_id',$id)
-            ->where('u.organization_id',$user->organization_id)->select('u.id','u.name','u.is_active')->orderBy('u.name')->get();
+            ->where('u.organization_id',$user->organization_id)->select('u.id','u.name','u.is_active','u.role')->orderBy('u.name')->get();
         $candidates=$manage?DB::table('users')->where('organization_id',$user->organization_id)->where('is_active',true)->get(['id','name']):collect();
         $tasks=DB::table('tasks')->where('project_id',$id)->orderByDesc('id')->simplePaginate(30);
         $counts=DB::table('tasks')->where('project_id',$id)->select('status')->selectRaw('count(*) as total')->groupBy('status')->pluck('total','status');
-        return view('portal.project',compact('project','manage','members','candidates','tasks','counts'));
+        $teams=$manage?DB::table('teams')->where('organization_id',$user->organization_id)->orderBy('name')->get():collect();
+        $comments=DB::table('task_comments as c')->leftJoin('users as u','u.id','=','c.user_id')->whereIn('c.task_id',$tasks->getCollection()->pluck('id'))->select('c.*','u.name as author')->orderBy('c.id')->get()->groupBy('task_id');
+        $connections=$user->role==='owner'?DB::table('tool_connections')->where('organization_id',$user->organization_id)->get(['id','driver','resource']):collect();
+        $mapped=$user->role==='owner'?DB::table('project_integrations')->where('project_id',$id)->pluck('tool_connection_id')->all():[];
+        return view('portal.project',compact('project','manage','members','candidates','tasks','counts','teams','comments','connections','mapped'));
     }
     public function member(Request $request,int $id){
         $org=$this->manager($request);$data=$request->validate(['user_id'=>['required','integer'],'add'=>['required','boolean']]);
         DB::transaction(function()use($request,$org,$id,$data){
             $project=$this->access->projects($request->user())->where('id',$id)->lockForUpdate()->first();abort_unless($project,404);
+            abort_unless($project->status==='active',409);
             if($data['add']){
                 $this->access->activeMember($org,$data['user_id']);
                 DB::table('project_members')->insertOrIgnore(['project_id'=>$id,'user_id'=>$data['user_id']]);
@@ -73,7 +78,7 @@ final class ProjectWorkspaceController extends Controller {
     }
     public function task(Request $request,int $id){
         $org=$this->manager($request);
-        $data=$request->validate(['title'=>['required','string','max:200'],'description'=>['nullable','string','max:4000'],'assigned_to'=>['required','integer']]);
+        $data=$request->validate(['title'=>['required','string','max:200'],'description'=>['nullable','string','max:4000'],'assigned_to'=>['required','integer'],'priority'=>['sometimes','in:low,normal,high,urgent'],'due_date'=>['nullable','date_format:Y-m-d']]);
         DB::transaction(function()use($request,$org,$id,$data){
             $project=$this->access->projects($request->user())->where('id',$id)->lockForUpdate()->first();abort_unless($project,404);
             abort_unless($project->status==='active',409);
