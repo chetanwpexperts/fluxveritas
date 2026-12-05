@@ -29,10 +29,21 @@ class DatabasePerformanceTest extends TestCase {
     }
     public function test_new_indexes_can_be_rolled_back_and_reapplied(): void {
         $migration=require database_path('migrations/2026_12_05_000016_add_query_indexes.php');
-        $this->assertTrue(Schema::hasIndex('sync_runs','sync_connection_latest_idx'));
+        $indexes=['sync_runs'=>['sync_connection_latest_idx','sync_running_recovery_idx','sync_queued_recovery_idx','sync_failure_period_idx'],'project_members'=>['project_member_lookup_idx'],'projects'=>['project_org_list_idx'],'tasks'=>['task_project_list_idx'],'webhook_sources'=>['webhook_org_list_idx']];
+        $foreignKeys=[];
+        foreach($indexes as $table=>$names){
+            $foreignKeys[$table]=Schema::getForeignKeys($table);
+            foreach($names as $name){$this->assertTrue(Schema::hasIndex($table,$name));}
+        }
         $migration->down();
-        $this->assertFalse(Schema::hasIndex('sync_runs','sync_connection_latest_idx'));
+        foreach($indexes as $table=>$names){
+            foreach($names as $name){$this->assertFalse(Schema::hasIndex($table,$name));}
+            $this->assertEquals($foreignKeys[$table],Schema::getForeignKeys($table));
+        }
         $migration->up();
-        $this->assertTrue(Schema::hasIndex('sync_runs','sync_connection_latest_idx'));
+        foreach($indexes as $table=>$names){
+            foreach($names as $name){$this->assertTrue(Schema::hasIndex($table,$name));}
+            $this->assertEquals($foreignKeys[$table],Schema::getForeignKeys($table));
+        }
     }
 }

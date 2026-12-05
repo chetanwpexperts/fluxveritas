@@ -14,6 +14,17 @@ return new class extends Migration {
         foreach(self::INDEXES as $table=>$indexes){Schema::table($table,function(Blueprint $t)use($indexes){foreach($indexes as $name=>$columns){$t->index($columns,$name);}});}
     }
     public function down(): void {
+        // InnoDB may replace implicit FK indexes when a covering index is added.
+        // Ensure a surviving leading-column index before dropping our indexes.
+        if(in_array(Schema::getConnection()->getDriverName(),['mysql','mariadb'],true)){
+            foreach(['project_members'=>'user_id','projects'=>'organization_id','tasks'=>'project_id','webhook_sources'=>'organization_id','sync_runs'=>'tool_connection_id'] as $table=>$column){
+                $removed=array_keys(self::INDEXES[$table]);
+                $survives=collect(Schema::getIndexes($table))->contains(fn($index)=>!in_array($index['name'],$removed,true)&&($index['columns'][0]??null)===$column);
+                if(!$survives){
+                    Schema::table($table,fn(Blueprint $t)=>$t->index($column,$table.'_fk_support_idx'));
+                }
+            }
+        }
         foreach(self::INDEXES as $table=>$indexes){Schema::table($table,function(Blueprint $t)use($indexes){foreach($indexes as $name=>$columns){$t->dropIndex($name);}});}
     }
 };
