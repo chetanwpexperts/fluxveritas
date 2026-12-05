@@ -31,7 +31,7 @@ final class CommandCenter {
         if($user->role==='owner'){
             $connections=DB::table('tool_connections')->where('organization_id',$org);
             $latest=DB::table('sync_runs')->whereIn('tool_connection_id',(clone $connections)->select('id'))->selectRaw('max(id)')->groupBy('tool_connection_id');
-            $failed=DB::table('sync_runs')->whereIn('id',$latest)->where('status','failed');
+            $failed=DB::table('sync_runs')->whereIn('sync_runs.id',$latest)->where('sync_runs.status','failed');
             $alerts=DB::table('business_alerts as a')->join('business_rules as r','r.id','=','a.business_rule_id')->where('r.organization_id',$org)->whereNull('a.acknowledged_at');
             $runs=DB::table('workflow_runs as w')->join('workflows as f','f.id','=','w.workflow_id')->join('business_rules as r','r.id','=','f.business_rule_id')->where('r.organization_id',$org);
             $result['operations']=[
