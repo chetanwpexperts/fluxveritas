@@ -29,7 +29,8 @@ final class RuleEngine {
             // One alert per transition into a matched condition, not one per scheduler tick.
             $created=$matched&&!$rule->last_matched;
             if($created){
-                BusinessAlert::create(['business_rule_id'=>$rule->id,'observed_count'=>$count,'window_start'=>$start,'window_end'=>$end]);
+                $alert=BusinessAlert::create(['business_rule_id'=>$rule->id,'observed_count'=>$count,'window_start'=>$start,'window_end'=>$end]);
+                app(\App\FluxAutomation\WorkflowEngine::class)->trigger($rule,$alert);
             }
             $rule->update(['last_matched'=>$matched,'last_evaluated_at'=>$end,'next_evaluation_at'=>$end->copy()->addMinutes(15)]);
             return $created;
