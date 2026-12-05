@@ -17,6 +17,16 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function () {
+    Route::middleware('throttle:60,1')->prefix('projects')->group(function(){
+        Route::get('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'index'])->name('projects.index');
+        Route::post('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'create'])->name('projects.create');
+        Route::post('/teams',[\App\Http\Controllers\ProjectWorkspaceController::class,'team'])->name('projects.team');
+        Route::post('/teams/{id}/members',[\App\Http\Controllers\ProjectWorkspaceController::class,'teamMember'])->whereNumber('id')->name('projects.team.member');
+        Route::get('/{id}',[\App\Http\Controllers\ProjectWorkspaceController::class,'show'])->whereNumber('id')->name('projects.show');
+        Route::post('/{id}/members',[\App\Http\Controllers\ProjectWorkspaceController::class,'member'])->whereNumber('id')->name('projects.member');
+        Route::post('/{id}/tasks',[\App\Http\Controllers\ProjectWorkspaceController::class,'task'])->whereNumber('id')->name('projects.task');
+        Route::post('/{id}/tasks/{taskId}/status',[\App\Http\Controllers\ProjectWorkspaceController::class,'status'])->whereNumber('id')->whereNumber('taskId')->name('projects.task.status');
+    });
     Route::middleware('throttle:30,1')->prefix('members')->group(function(){
         Route::get('/',[\App\Http\Controllers\MembershipController::class,'index'])->name('members.index');
         Route::post('/invite',[\App\Http\Controllers\MembershipController::class,'invite'])->name('members.invite');
