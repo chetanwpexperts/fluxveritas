@@ -1,15 +1,23 @@
 @extends('portal.layout')
-@section('title','Workspace')
+@section('title','Overview')
 @section('content')
-<section class="panel"><p class="muted">Organization workspace</p><h1>{{ $organization->name }}</h1><p>Welcome, {{ auth()->user()->name }}. Role: {{ auth()->user()->role }}.</p></section>
-<div class="grid">
-<section class="panel"><h2>AI providers</h2><p class="muted">Optional customer-owned AI connections.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('ai.index') }}">AI settings</a> <a class="btn" href="{{ route('ai.execution') }}">FluxAI</a>@else<p>Managed by your organization owner.</p>@endif</section>
-<section class="panel"><h2>Integrations</h2><p class="muted">Connect repositories, signed webhooks and approved REST APIs.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('tools.index') }}">Manage integrations</a>@endif</section>
-<section class="panel"><h2>Analytics</h2><p class="muted">Observed event counts and activity timeline. No synthetic statistics.</p>@if(\App\Portal\Permissions::allows(auth()->user(),'analytics.read'))<a class="btn" href="{{ route('intelligence.index') }}">Open intelligence</a>@endif</section>
-<section class="panel"><h2>Business rules</h2><p class="muted">Configure deterministic conditions and review internal alerts.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('rules.index') }}">Manage rules</a>@endif</section>
-<section class="panel"><h2>Automation</h2><p class="muted">Rule-triggered internal review workflows and approvals.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('workflows.index') }}">Manage workflows</a>@endif</section>
-<section class="panel"><h2>FluxMCP</h2><p class="muted">Discover tools from approved remote servers.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('mcp.index') }}">MCP connections</a>@endif</section>
-<section class="panel"><h2>Members</h2><p class="muted">Organization invitations and account access.</p>@if(\App\Portal\Permissions::allows(auth()->user(),'members.manage'))<a class="btn" href="{{ route('members.index') }}">Manage members</a>@endif</section>
-<section class="panel"><h2>Projects and teams</h2><p class="muted">Manage shared projects and assigned tasks.</p><a class="btn" href="{{ route('projects.index') }}">Open projects</a></section>
-</div>
+<section class="panel hero"><p class="eyebrow muted">Organization workspace</p><h1>{{ $organization->name }}</h1><p>Welcome, {{ auth()->user()->name }}. Connect your tools, understand activity and manage your projects from one workspace.</p><p class="muted">Your workspace works without an AI subscription. No fabricated activity or individual performance scores.</p></section>
+<div class="grid metric-grid">@foreach($metrics as $metric)<section class="panel metric"><div class="metric-label">{{ $metric['label'] }}</div><div class="metric-number">{{ number_format($metric['value']) }}</div><div class="muted">{{ $metric['detail'] }}</div></section>@endforeach</div>
+<h2 class="section-title">Your workspace</h2>
+@php
+$user=auth()->user();$owner=$user->role==='owner';
+$modules=[
+['Projects & teams','▤','Manage shared projects and assigned tasks.','projects.index',true],
+['Intelligence','◫','Observed event counts and activity timeline.','intelligence.index',\App\Portal\Permissions::allows($user,'analytics.read')],
+['Integrations','◇','Connect repositories, webhooks and approved REST APIs.','tools.index',$owner],
+['Business rules','⚑','Configure deterministic conditions and review internal alerts.','rules.index',$owner],
+['Automation','⇄','Rule-triggered internal review workflows and approvals.','workflows.index',$owner],
+['FluxAI','✧','Generate optional aggregate summaries using your own API account.','ai.execution',$owner],
+['AI settings','⚙','Configure customer-owned AI providers.','ai.index',$owner],
+['FluxMCP','⌘','Discover and explicitly authorize remote tools.','mcp.index',$owner],
+['Members','♙','Organization invitations and account access.','members.index',\App\Portal\Permissions::allows($user,'members.manage')],
+['Account security','◈','Email verification and session management.','account.security',true]
+];
+@endphp
+<div class="grid">@foreach($modules as [$name,$icon,$description,$route,$allowed])@if($allowed)<section class="panel module-card"><span class="module-mark" aria-hidden="true">{{ $icon }}</span><h2>{{ $name }}</h2><p class="muted">{{ $description }}</p><a class="btn secondary" href="{{ route($route) }}">Open {{ $name }}</a></section>@endif @endforeach</div>
 @endsection

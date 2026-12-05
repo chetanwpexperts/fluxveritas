@@ -51,3 +51,6 @@ Owner/admin create teams (optional department label), projects and tasks. Team m
 
 ## Account security
 Laravel signed email verification and password broker reset links, generic reset-request response, rate limits, active-account reset restriction, remember-token rotation and database-session revocation. Verification is opt-in via PORTAL_REQUIRE_VERIFIED_EMAIL=false by default to avoid locking out existing users until mail is configured. Users request verification from account security; no automatic mail on registration. Production requires trusted APP_URL/host, HTTPS, SESSION_DRIVER=database, secure cookies and a real mail transport (never log reset links in production). Explicit all-session revocation requires current password and database sessions. Non-database sessions are not revoked on reset; concurrent in-flight requests may still finish. No MFA or automated mail delivery verification yet.
+
+## Shared portal design
+Local CSS/JS assets, role-aware responsive sidebar, mobile disclosure navigation, keyboard focus styles, light/dark preference stored locally, unified AI settings and real dashboard metrics. Project totals respect explicit project access; event counts require analytics permission; alert counts are owner-only. No external CDN, analytics scripts or AI calls. Browser visual and accessibility testing remain pending.

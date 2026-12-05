@@ -1,3 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@yield('title') | FluxVeritas</title>
-<style> *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172238;font:16px system-ui}header{background:#132238;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:14px}header a{color:white}main{max-width:1000px;margin:36px auto;padding:20px}.panel{background:white;padding:28px;border:1px solid #dbe2ed;border-radius:14px;margin-bottom:18px}.auth{max-width:500px;margin:auto}label{display:block;margin:16px 0}input{display:block;width:100%;padding:12px;border:1px solid #aab6c8;border-radius:7px;margin-top:6px}button,.btn{display:inline-block;background:#245eb0;color:white;border:0;padding:11px 18px;border-radius:7px;text-decoration:none;cursor:pointer;font:inherit}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.muted{color:#56677d}.error{color:#a11c2b}h1{margin-top:0}</style></head><body>
-<header><strong><a href="/">FluxVeritas</a></strong>@auth<a href="{{ route('account.security') }}">Account security</a><form method="post" action="{{ route('logout') }}">@csrf<button>Sign out</button></form>@else<a href="{{ route('login') }}">Sign in</a>@endauth</header><main>@yield('content')</main></body></html>
+<link rel="stylesheet" href="{{ asset('css/portal.css') }}"><script src="{{ asset('js/portal-theme.js') }}"></script></head><body>
+<a class="skip" href="#main-content">Skip to content</a>
+@auth
+<div class="shell"><aside class="sidebar"><a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark" aria-hidden="true">F</span>FluxVeritas</a>
+<div class="desktop-nav">@include('portal.nav')</div><details class="mobile-nav"><summary>Workspace navigation</summary>@include('portal.nav')</details>
+<p class="nav-caption">Your data. Your integrations.<br>AI is always optional.</p></aside>
+<div class="workspace"><header class="topbar"><span class="topbar-title">@yield('title')</span><div class="topbar-actions"><span class="role">{{ auth()->user()->role }}</span><button type="button" class="secondary theme-switch" data-theme-toggle aria-pressed="false">Dark mode</button><form method="post" action="{{ route('logout') }}">@csrf<button class="secondary">Sign out</button></form></div></header>
+<main id="main-content">@yield('content')</main></div></div>
+@else
+<div class="guest-shell"><header class="guest-header"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">F</span>FluxVeritas</a><div class="topbar-actions"><button type="button" class="secondary theme-switch" data-theme-toggle aria-pressed="false">Dark mode</button><a href="{{ route('login') }}">Sign in</a></div></header><main id="main-content">@yield('content')</main></div>
+@endauth
+</body></html>
