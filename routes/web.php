@@ -48,6 +48,12 @@ Route::middleware(['auth',RequireActiveOrganization::class])->group(function () 
         Route::post('/{id}/schedule', [\App\Http\Controllers\ToolConnectionController::class,'schedule'])->whereNumber('id')->name('tools.schedule');
         Route::delete('/{id}', [\App\Http\Controllers\ToolConnectionController::class,'remove'])->whereNumber('id')->name('tools.remove');
     });
+    Route::middleware('throttle:20,1')->prefix('ai')->group(function(){
+        Route::get('/',[\App\Http\Controllers\AiExecutionController::class,'index'])->name('ai.execution');
+        Route::post('/generate',[\App\Http\Controllers\AiExecutionController::class,'generate'])->name('ai.generate');
+        Route::post('/limit',[\App\Http\Controllers\AiExecutionController::class,'limit'])->name('ai.limit');
+        Route::delete('/runs/{id}',[\App\Http\Controllers\AiExecutionController::class,'remove'])->whereNumber('id')->name('ai.run.remove');
+    });
     Route::middleware('throttle:20,1')->prefix('settings/ai')->group(function () {
         Route::get('/', [AiSettingsController::class, 'index'])->name('ai.index');
         Route::post('/', [AiSettingsController::class, 'save'])->name('ai.save');

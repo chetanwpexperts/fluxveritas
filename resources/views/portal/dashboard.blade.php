@@ -3,7 +3,7 @@
 @section('content')
 <section class="panel"><p class="muted">Organization workspace</p><h1>{{ $organization->name }}</h1><p>Welcome, {{ auth()->user()->name }}. Role: {{ auth()->user()->role }}.</p></section>
 <div class="grid">
-<section class="panel"><h2>AI providers</h2><p class="muted">Optional customer-owned AI connections.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('ai.index') }}">AI settings</a>@else<p>Managed by your organization owner.</p>@endif</section>
+<section class="panel"><h2>AI providers</h2><p class="muted">Optional customer-owned AI connections.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('ai.index') }}">AI settings</a> <a class="btn" href="{{ route('ai.execution') }}">FluxAI</a>@else<p>Managed by your organization owner.</p>@endif</section>
 <section class="panel"><h2>Integrations</h2><p class="muted">Connect repositories, signed webhooks and approved REST APIs.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('tools.index') }}">Manage integrations</a>@endif</section>
 <section class="panel"><h2>Analytics</h2><p class="muted">Observed event counts and activity timeline. No synthetic statistics.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('intelligence.index') }}">Open intelligence</a>@endif</section>
 <section class="panel"><h2>Business rules</h2><p class="muted">Configure deterministic conditions and review internal alerts.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('rules.index') }}">Manage rules</a>@endif</section>
