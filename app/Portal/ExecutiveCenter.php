@@ -15,7 +15,7 @@ final class ExecutiveCenter {
             foreach($outcomes as $key=>$value){$outcomes[$key]+=$group[$key];}
         }
         $open=(clone $journal)->where('status','open');
-        $due=(clone $open)->whereNotNull('review_due_date')->where('review_due_date','<=',now()->utc()->toDateString());
+        $due=(clone $open)->whereNotNull('review_due_date')->whereDate('review_due_date','<=',now()->utc()->toDateString());
         $anomalies=array_values(array_filter($risk['signals'],fn($signal)=>$signal['status']==='adverse_anomaly'));
         usort($anomalies,fn($a,$b)=>($b['score']['adverse_score']<=>$a['score']['adverse_score'])?:($a['id']<=>$b['id']));
         return [
