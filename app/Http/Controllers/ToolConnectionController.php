@@ -18,14 +18,27 @@ final class ToolConnectionController extends Controller {
     }
     public function save(Request $request) {
         $org=$this->org($request);
-        $data=$request->validate(['resource'=>['required','string','max:200','regex:~\\A[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\\z~D'],'credential'=>['required','string','max:4096']]);
-        abort_if(in_array(explode('/',$data['resource'])[1],['.','..'],true),422);
-        ToolConnection::updateOrCreate(['organization_id'=>$org,'driver'=>'github','resource'=>strtolower($data['resource'])],['credential'=>$data['credential'],'last_synced_at'=>null]);
+        $driver=$request->input('driver','github');
+        $request->merge(['driver'=>$driver]);
+        $data=$request->validate(['driver'=>['required','in:github,gitlab'],'resource'=>['required','string','max:200'],'credential'=>['required','string','max:4096']]);
+        $resource=$data['resource'];
+        if ($driver==='github') {
+            abort_unless(preg_match('~\\A[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\\z~D',$resource)&&!in_array(explode('/',$resource)[1],['.','..'],true),422);
+            $resource=strtolower($resource);
+        } else { abort_unless(preg_match('/\\A[1-9][0-9]{0,17}\\z/',$resource),422); }
+        ToolConnection::updateOrCreate(['organization_id'=>$org,'driver'=>$driver,'resource'=>$resource],['credential'=>$data['credential'],'last_synced_at'=>null]);
         return back()->with('status','Connection saved. Run a sync to verify access.');
     }
     public function sync(Request $request,int $id,SyncDispatcher $dispatcher) {
         $run=$dispatcher->enqueue($this->org($request),$id);
         return back()->with('status','Sync run status: '.$run->status.'. Refresh this page to check progress.');
+    }
+    public function schedule(Request $request,int $id) {
+        $data=$request->validate(['auto_sync'=>['required','boolean']]);
+        $connection=ToolConnection::where('organization_id',$this->org($request))->findOrFail($id);
+        $enabled=(bool)$data['auto_sync'];
+        $connection->update(['auto_sync'=>$enabled,'next_sync_at'=>$enabled?now()->addHour():null]);
+        return back()->with('status',$enabled?'Hourly synchronization enabled.':'Scheduled synchronization disabled.');
     }
     public function remove(Request $request,int $id) {
         ToolConnection::where('organization_id',$this->org($request))->findOrFail($id)->delete();

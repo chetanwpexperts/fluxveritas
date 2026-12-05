@@ -15,3 +15,6 @@ Owner-only tool connections, encrypted tokens, fixed GitHub endpoint, explicit m
 
 ## Background synchronization
 Manual sync now enqueues an ID-only job. Run state is queued/running/succeeded/failed, duplicate active runs coalesce under a connection lock, failures expose generic codes and owners can retry manually. Production requires a supervised `php artisan queue:work --timeout=45` and retry_after greater than 45 seconds. No automatic retry yet; stale runs after process or dispatch crashes need operator recovery (future reconciliation). Sync queue driver is for tests/development only.
+
+## Scheduled sync and GitLab
+GitLab.com numeric project IDs are supported using scoped read_api tokens and a fixed HTTPS endpoint. Both connectors import bounded recent snapshots. Owners opt into hourly sync; the scheduler processes up to 100 due connections per tick. Configure cron to run `php artisan schedule:run` each minute and a supervised queue worker with 45s timeout and retry_after above 45s. Stale running records older than 10 minutes and queued records older than 2 hours are marked failed. This is conservative recovery, not exactly-once execution; a delayed queued job will skip a failed run. Automatic backoff, full history and OAuth remain pending.

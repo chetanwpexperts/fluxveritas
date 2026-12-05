@@ -6,3 +6,8 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('fluxconnect:tick', function (\App\FluxConnect\ScheduleEngine $engine, \App\FluxConnect\SyncDispatcher $dispatcher) {
+    $this->info('Recovered: '.$engine->recover().'; due connections processed: '.$engine->dispatchDue($dispatcher));
+})->purpose('Recover stale sync runs and dispatch opt-in schedules');
+\Illuminate\Support\Facades\Schedule::command('fluxconnect:tick')->everyMinute()->withoutOverlapping(5);
