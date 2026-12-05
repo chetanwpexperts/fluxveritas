@@ -12,3 +12,6 @@ Remaining blockers: authentication and registration, tenant-aware domain models,
 
 ## FluxConnect first adapter
 Owner-only tool connections, encrypted tokens, fixed GitHub endpoint, explicit manual sync of latest 30 default-branch commits, unique event keys and delete cascade. No code, commit messages or author identity retained. This is a bounded snapshot, not full historical synchronization. OAuth, pagination, queues, webhooks, quotas and other adapters remain pending. Registration and CI now exist.
+
+## Background synchronization
+Manual sync now enqueues an ID-only job. Run state is queued/running/succeeded/failed, duplicate active runs coalesce under a connection lock, failures expose generic codes and owners can retry manually. Production requires a supervised `php artisan queue:work --timeout=45` and retry_after greater than 45 seconds. No automatic retry yet; stale runs after process or dispatch crashes need operator recovery (future reconciliation). Sync queue driver is for tests/development only.

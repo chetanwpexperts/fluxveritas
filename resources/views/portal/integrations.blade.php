@@ -12,7 +12,11 @@
 <button>Save connection</button></form></section>
 @foreach($connections as $connection)
 <section class="panel"><h2>{{ $connection->resource }}</h2><p>Imported records: {{ $counts[$connection->id] ?? 0 }}</p><p>Last successful sync: {{ $connection->last_synced_at ?? 'Never' }}</p>
-<form method="post" action="{{ route('tools.sync',$connection->id) }}">@csrf<button>Sync recent commits</button></form>
+@if(isset($runs[$connection->id]))
+<p>Latest run: {{ $runs[$connection->id]->status }} — {{ $runs[$connection->id]->created_at }}</p>
+@if($runs[$connection->id]->status === 'failed')<p>Sync failed. Check credentials and retry using the button below.</p>@endif
+@endif
+<form method="post" action="{{ route('tools.sync',$connection->id) }}">@csrf<button>Queue sync / retry</button></form>
 <form method="post" action="{{ route('tools.remove',$connection->id) }}">@csrf @method('DELETE')<button>Disconnect and delete imported records</button></form></section>
 @endforeach
 @endsection

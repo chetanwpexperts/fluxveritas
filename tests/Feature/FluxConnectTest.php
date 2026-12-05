@@ -24,6 +24,7 @@ class FluxConnectTest extends TestCase {
         $this->post('/integrations/'.$c->id.'/sync')->assertRedirect();
         $this->post('/integrations/'.$c->id.'/sync')->assertRedirect();
         $this->assertDatabaseCount('integration_events',1);
+        $this->assertDatabaseCount('sync_runs',2);
         $this->assertSame(['repository'=>'example/project'],IntegrationEvent::firstOrFail()->metadata);
         $this->actingAs($b)->get('/integrations')->assertOk()->assertDontSee('example/project');
         $this->post('/integrations/'.$c->id.'/sync')->assertNotFound();
