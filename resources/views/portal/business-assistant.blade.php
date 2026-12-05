@@ -1,7 +1,7 @@
 @extends('portal.layout')
 @section('title','Business assistant')
 @section('content')
-<section class="panel hero"><p class="eyebrow">FluxVeritas / Ask your workspace</p><h1>Business assistant</h1><p class="muted">Ask supported questions about your actual business records. Answers use deterministic read-only queries, not an AI model. No API key required.</p></section>
+<section class="panel hero"><p class="eyebrow">OutraQHQ / Ask your workspace</p><h1>Business assistant</h1><p class="muted">Ask supported questions about your actual business records. Answers use deterministic read-only queries, not an AI model. No API key required.</p></section>
 <section class="panel"><h2>Ask a question</h2>
 @if($error)<p role="alert">{{ $error }}</p>@endif
 <form method="post" action="{{ route('assistant.ask') }}">@csrf
