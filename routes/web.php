@@ -18,6 +18,12 @@ Route::middleware(['auth',RequireActiveOrganization::class])->group(function () 
     Route::get('/dashboard', fn () => view('portal.dashboard', [
         'organization'=>Organization::findOrFail(auth()->user()->organization_id),
     ]))->name('dashboard');
+    Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
+        Route::get('/', [\App\Http\Controllers\WebhookSourceController::class,'index'])->name('webhooks.index');
+        Route::post('/', [\App\Http\Controllers\WebhookSourceController::class,'create'])->name('webhooks.create');
+        Route::post('/{id}/rotate', [\App\Http\Controllers\WebhookSourceController::class,'rotate'])->whereNumber('id')->name('webhooks.rotate');
+        Route::delete('/{id}', [\App\Http\Controllers\WebhookSourceController::class,'remove'])->whereNumber('id')->name('webhooks.remove');
+    });
     Route::middleware('throttle:10,1')->prefix('integrations')->group(function () {
         Route::get('/', [\App\Http\Controllers\ToolConnectionController::class,'index'])->name('tools.index');
         Route::post('/', [\App\Http\Controllers\ToolConnectionController::class,'save'])->name('tools.save');
