@@ -13,6 +13,9 @@
 @foreach($item['records'] as $record)<p><a href="{{ $record['url'] }}">{{ $record['label'] }}</a> · {{ $record['reference'] }}<br><small>{{ $record['detail'] }}</small></p>@endforeach
 @foreach($item['goals'] as $goal)<p><a href="{{ route('goals.show',$goal['id']) }}">{{ $goal['title'] }}</a> · Observed {{ $goal['observed']??'Unknown' }} / target {{ $goal['target'] }} · {{ str_replace('_',' ',$goal['assessment']) }} · {{ str_replace('_',' ',$goal['coverage']) }} · Due {{ $goal['due'] }} UTC. <a href="{{ route('simulation.show',$goal['id']) }}">Compare scenarios</a></p>@endforeach
 <h3>Recommended next step</h3><p>{{ $item['action'] }}</p><p><a href="{{ $item['url'] }}">Inspect supporting analysis</a></p>
+@if($item['history'])
+<p><strong>Historical context:</strong> {{ $item['history']['reviewed'] }} reviewed decisions of this finding type; {{ $item['history']['achieved'] }} reported achieved, {{ $item['history']['partial'] }} partial, {{ $item['history']['not_achieved'] }} not achieved, {{ $item['history']['unknown'] }} unknown.</p><p>{{ $item['history']['guidance'] }} <a href="{{ route('learning.index') }}">Inspect outcome history</a></p>
+@endif
 @if($item['finding_key'])<p class="muted">To retain a decision, use the record-decision form in the Evidence Center.</p>@endif
 </section>
 @empty<section class="panel"><p>No matching recommendations in this scan. This is not a guarantee of business health or completeness.</p></section>@endforelse
