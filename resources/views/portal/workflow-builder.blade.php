@@ -1,7 +1,7 @@
 @extends('portal.layout')
 @section('title','Visual workflow builder')
 @section('content')
-<p><a href="{{ route('workflows.index') }}">Back to automation</a></p>
+<p><a href="{{ route('workflows.index') }}">Back to automation</a> · <a href="{{ route('workflows.templates') }}">Browse templates</a></p>
 <section class="panel hero"><p class="eyebrow">FluxAutomation / Builder</p><h1>Build an automation</h1><p class="muted">Configure a trigger, an approval policy and an internal action. Preview the exact execution path before saving.</p></section>
 @if($rules->isEmpty())
 <section class="panel"><h2>Create a trigger first</h2><p>A workflow starts when a business rule creates a new alert.</p><a class="btn" href="{{ route('rules.index') }}">Create a business rule</a></section>
