@@ -4,7 +4,7 @@ use App\FluxIntelligence\EventFeed;
 use Illuminate\Http\Request;
 final class IntelligenceController extends Controller {
     public function index(Request $request,EventFeed $feed){
-        abort_unless($request->user()->role==='owner',403);
+        abort_unless(\App\Portal\Permissions::allows($request->user(),'analytics.read'),403);
         $data=$request->validate(['days'=>['nullable','integer','in:7,30,90'],'source'=>['nullable','in:github,gitlab,rest,webhook']]);
         $days=(int)($data['days']??30);
         $source=$data['source']??null;
