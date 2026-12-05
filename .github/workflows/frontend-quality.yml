@@ -1,0 +1,69 @@
+name: Frontend quality
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8877
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /tmp/outraqhq-release.sqlite
+      DB_URL: ''
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: 'true'
+      SESSION_SECURE_COOKIE: 'false'
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: array
+      PORTAL_REQUIRE_VERIFIED_EMAIL: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: composer install --no-interaction --prefer-dist
+      - name: Install pinned audit tools
+        working-directory: tests/lighthouse
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts lighthouse@12.8.2 playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --check audit.mjs
+      - name: Audit synthetic pages
+        run: |
+          set -euo pipefail
+          umask 077
+          test ! -e "$DB_DATABASE"
+          cp .env.example .env
+          php artisan key:generate
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          export RELEASE_TEST_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$RELEASE_TEST_PASSWORD"
+          php tests/release/fixture.php >/dev/null
+          php artisan serve --host=127.0.0.1 --port=8877 >/tmp/outraqhq-lighthouse.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -f "$DB_DATABASE" /tmp/outraqhq-lighthouse.log' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8877/login >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8877/login >/dev/null
+          node tests/lighthouse/audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-quality-report
+          path: tests/lighthouse/reports/
+          if-no-files-found: warn
+          retention-days: 7
