@@ -1,16 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AiSettingsController;
 
-// Landing page as home
-Route::get('/', function () {
-    return view('landing.index');
+Route::get('/', fn () => view('landing.index'));
+Route::middleware(['auth', 'throttle:20,1'])->prefix('settings/ai')->group(function () {
+    Route::get('/', [AiSettingsController::class, 'index'])->name('ai.index');
+    Route::post('/', [AiSettingsController::class, 'save'])->name('ai.save');
+    Route::post('/{provider}/test', [AiSettingsController::class, 'test'])->name('ai.test');
+    Route::delete('/{provider}', [AiSettingsController::class, 'remove'])->name('ai.remove');
 });
-
-// Dashboard (after login)
-/* Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified']);
-
-// Auth routes (from Breeze)
-require __DIR__.'/auth.php'; */

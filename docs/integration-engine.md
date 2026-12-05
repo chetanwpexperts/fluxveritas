@@ -1,0 +1,11 @@
+# Integration engine
+
+Initial slice: organization-owned encrypted AI connections, fixed provider registry, owner settings and explicit connection tests using synthetic text only. No global AI keys, no fallback, no automatic paid calls. Legacy fabricated AI summaries are disabled. Login/onboarding must be implemented before settings are usable by real customers. Do not deploy yet.
+
+Next: authenticated tenant context and permissions; connector contract with capabilities (read, sync, webhook, write), OAuth installation per tenant, normalized events with external IDs and provenance, idempotent queued sync, signed webhook verification and replay protection, per-tenant quotas, revocation and audit trails. Start with GitHub, then GitLab, Jira, Slack, Teams, Linear and other documented APIs. Generic HTTP/OpenAPI and MCP adapters require explicit allowlists, SSRF protections, scoped credentials and human approval for writes. Universal compatibility is not automatic; each tool must expose a supported interface.
+
+AI providers are optional API integrations. ChatGPT/Claude consumer plans are not assumed to grant API access. Never collect consumer passwords or session cookies. Future local AI requires a tenant-controlled agent or approved endpoint, not arbitrary server-side URLs. Before allowing real data, implement consent, data minimization, usage budgets, retention and provider-specific response validation.
+
+No AI-based hiring, firing, promotion or individual performance ranking. Use team-level operational evidence and human review.
+
+Remaining blockers: authentication and registration, tenant-aware domain models, migration fixes, connector execution and sync, CI, deployment, and privacy review.
