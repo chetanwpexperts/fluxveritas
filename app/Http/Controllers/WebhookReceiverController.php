@@ -26,7 +26,7 @@ final class WebhookReceiverController extends Controller {
             $current=WebhookSource::whereKey($source->id)->lockForUpdate()->first();
             abort_unless($current&&$current->getRawOriginal('secret')===$source->getRawOriginal('secret')&&$current->mapping===$source->mapping,401);
             if(WebhookEvent::where('webhook_source_id',$current->id)->where('external_id',$event['external_id'])->exists()){return false;}
-            abort_if(ResourceLimits::events((int)$source->organization_id)>=ResourceLimits::limit('events'),429,'Workspace event limit reached.');
+            abort_if(ResourceLimits::events((int)$source->organization_id)>=ResourceLimits::limit('events',(int)$source->organization_id),429,'Workspace event limit reached.');
             return WebhookEvent::firstOrCreate(['webhook_source_id'=>$current->id,'external_id'=>$event['external_id']],['kind'=>$event['kind'],'occurred_at'=>$event['occurred_at']])->wasRecentlyCreated;
         });
         return response()->json(['accepted'=>true,'duplicate'=>!$created],$created?201:200);

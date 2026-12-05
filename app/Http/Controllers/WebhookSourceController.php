@@ -24,7 +24,7 @@ final class WebhookSourceController extends Controller {
         $data=$request->validate($rules);
         $source=DB::transaction(function()use($org,$data){
             ResourceLimits::lock($org);
-            abort_if(WebhookSource::where('organization_id',$org)->count()>=ResourceLimits::limit('webhook_sources'),429,'Workspace webhook source limit reached.');
+            abort_if(WebhookSource::where('organization_id',$org)->count()>=ResourceLimits::limit('webhook_sources',$org),429,'Workspace webhook source limit reached.');
             return WebhookSource::create(['organization_id'=>$org,'public_id'=>(string)Str::uuid(),'name'=>$data['name'],'secret'=>bin2hex(random_bytes(32)),'mapping'=>array_intersect_key($data,array_flip(WebhookMapper::FIELDS))]);
         });
         return response()->view('portal.webhook-secret',['source'=>$source])->header('Cache-Control','no-store');

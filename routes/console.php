@@ -37,3 +37,12 @@ Artisan::command('portal:prune-sync-history {organization : Organization ID} {--
     $this->info(($this->option('apply')?'Deleted: ':'Dry run eligible: ').$count.' (maximum 500 per invocation)');
     return 0;
 })->purpose('Preview or prune old terminal sync history for one organization');
+
+Artisan::command('portal:assign-plan {organization} {plan} {--apply}', function () {
+    $org=filter_var($this->argument('organization'),FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+    $plan=$this->argument('plan');
+    if($org===false||!\App\Models\Organization::whereKey($org)->exists()||!isset(\App\Portal\PlanCatalog::PLANS[$plan])){$this->error('Invalid organization or plan.');return 1;}
+    if(!$this->option('apply')){$this->info('Preview: organization '.$org.' would receive '.$plan.'. No changes made.');return 0;}
+    \App\Portal\PlanCatalog::assign($org,$plan);
+    $this->info('Plan assigned. No payment collected.');return 0;
+})->purpose('Preview or assign workspace pilot access as deployment operator');

@@ -18,7 +18,7 @@ final class SyncEngine {
             $ids=array_values(array_unique(array_column($events,'external_id')));
             $existing=IntegrationEvent::where('tool_connection_id',$current->id)->whereIn('external_id',$ids)->count();
             $new=count($ids)-$existing;
-            if($new>0&&ResourceLimits::events($organizationId)+$new>ResourceLimits::limit('events')){
+            if($new>0&&ResourceLimits::events($organizationId)+$new>ResourceLimits::limit('events',$organizationId)){
                 throw new \DomainException('event_quota');
             }
             foreach ($events as $event) {

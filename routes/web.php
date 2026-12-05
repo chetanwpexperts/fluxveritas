@@ -92,6 +92,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/dashboard/preferences',[\App\Http\Controllers\WorkspaceReportController::class,'savePreferences'])->name('dashboard.preferences.save');
         Route::post('/dashboard/preferences/reset',[\App\Http\Controllers\WorkspaceReportController::class,'resetPreferences'])->name('dashboard.preferences.reset');
     });
+    Route::get('/billing',[\App\Http\Controllers\BillingController::class,'index'])->middleware('throttle:20,1')->name('billing.index');
     Route::get('/dashboard',[\App\Http\Controllers\DashboardController::class,'index'])->name('dashboard');
     Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
         Route::get('/', [\App\Http\Controllers\WebhookSourceController::class,'index'])->name('webhooks.index');
