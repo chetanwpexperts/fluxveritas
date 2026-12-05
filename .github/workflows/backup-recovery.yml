@@ -1,0 +1,103 @@
+name: Backup and recovery
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [mysql, pgsql]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: fluxveritas_backup_source
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: fluxveritas_backup_source
+          POSTGRES_USER: flux
+          POSTGRES_PASSWORD: ci-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U flux -d fluxveritas_backup_source"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      DB_CONNECTION: ${{ matrix.database }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: ${{ matrix.database == 'mysql' && '3306' || '5432' }}
+      DB_DATABASE: fluxveritas_backup_source
+      DB_USERNAME: ${{ matrix.database == 'mysql' && 'root' || 'flux' }}
+      DB_PASSWORD: ${{ matrix.database == 'mysql' && 'ci-root-password' || 'ci-password' }}
+      DB_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_pgsql, mbstring, curl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate && php artisan migrate --force
+      - name: Backup and restore into separate database
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          php tests/backup/fixture.php seed
+          # Use matching native client binaries from the disposable service container.
+          mkdir -m 700 "$work/bin" "$work/backups"
+          if [[ "$DB_CONNECTION" == mysql ]]; then
+            export BACKUP_CONTAINER='${{ job.services.mysql.id }}'
+            export MYSQL_BACKUP_CNF="$work/mysql.cnf"
+            printf '[client]\nuser=root\npassword=ci-root-password\n' > "$MYSQL_BACKUP_CNF"
+            docker cp "$MYSQL_BACKUP_CNF" "$BACKUP_CONTAINER:/tmp/flux-backup.cnf"
+            cat > "$work/bin/mysqldump" <<'EOF'
+          #!/usr/bin/env bash
+          shift
+          exec docker exec "$BACKUP_CONTAINER" mysqldump --defaults-extra-file=/tmp/flux-backup.cnf "$@"
+          EOF
+            chmod 700 "$work/bin/mysqldump"
+            export PATH="$work/bin:$PATH"
+            backup=$(bash scripts/backup/database.sh mysql 127.0.0.1 3306 "$DB_DATABASE" "$work/backups")
+            (cd "$backup"; sha256sum -c SHA256SUMS)
+            docker exec "$BACKUP_CONTAINER" mysql --defaults-extra-file=/tmp/flux-backup.cnf -e 'CREATE DATABASE fluxveritas_backup_restore'
+            gzip -dc "$backup/database.sql.gz" | docker exec -i "$BACKUP_CONTAINER" mysql --defaults-extra-file=/tmp/flux-backup.cnf fluxveritas_backup_restore
+          else
+            export BACKUP_CONTAINER='${{ job.services.postgres.id }}'
+            export PGUSER=flux PGPASSFILE="$work/pgpass"
+            printf '127.0.0.1:5432:*:flux:ci-password\n' > "$PGPASSFILE"
+            docker cp "$PGPASSFILE" "$BACKUP_CONTAINER:/tmp/flux-pgpass"
+            cat > "$work/bin/pg_dump" <<'EOF'
+          #!/usr/bin/env bash
+          # Stream custom archive from the matching client to the requested local file.
+          set -euo pipefail
+          args=()
+          for arg in "$@"; do
+            case "$arg" in --file=*) out=${arg#--file=};; *) args+=("$arg");; esac
+          done
+          docker exec -e PGUSER=flux -e PGPASSFILE=/tmp/flux-pgpass "$BACKUP_CONTAINER" pg_dump "${args[@]}" > "$out"
+          EOF
+            chmod 700 "$work/bin/pg_dump"
+            export PATH="$work/bin:$PATH"
+            backup=$(bash scripts/backup/database.sh pgsql 127.0.0.1 5432 "$DB_DATABASE" "$work/backups")
+            (cd "$backup"; sha256sum -c SHA256SUMS)
+            docker exec -e PGUSER=flux -e PGPASSFILE=/tmp/flux-pgpass "$BACKUP_CONTAINER" createdb -h 127.0.0.1 fluxveritas_backup_restore
+            docker exec -i -e PGUSER=flux -e PGPASSFILE=/tmp/flux-pgpass "$BACKUP_CONTAINER" pg_restore -h 127.0.0.1 --no-password --exit-on-error --no-owner --no-acl -d fluxveritas_backup_restore < "$backup/database.dump"
+          fi
+          DB_DATABASE=fluxveritas_backup_restore php tests/backup/fixture.php verify
+          echo "Backup, checksum and isolated restore passed." >> "$GITHUB_STEP_SUMMARY"
