@@ -11,8 +11,8 @@ final class WebhookSourceController extends Controller {
         return (int)$request->user()->organization_id;
     }
     public function index(Request $request){
-        $sources=WebhookSource::where('organization_id',$this->org($request))->get();
-        $counts=WebhookEvent::whereIn('webhook_source_id',$sources->pluck('id'))->selectRaw('webhook_source_id,count(*) as total')->groupBy('webhook_source_id')->pluck('total','webhook_source_id');
+        $sources=WebhookSource::where('organization_id',$this->org($request))->orderBy('id')->simplePaginate(25,['id','public_id','name']);
+        $counts=WebhookEvent::whereIn('webhook_source_id',$sources->getCollection()->pluck('id'))->selectRaw('webhook_source_id,count(*) as total')->groupBy('webhook_source_id')->pluck('total','webhook_source_id');
         return view('portal.webhooks',compact('sources','counts'));
     }
     public function create(Request $request){
