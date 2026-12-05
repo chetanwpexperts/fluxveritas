@@ -91,16 +91,16 @@ jobs:
           curl -fsS http://127.0.0.1:8878/up >/dev/null
           # Validate k6 initialization before the lengthy authentication setup.
           printf '{"sessions":[],"viewer":{}}' > tests/performance/http-sessions.json
-          LOAD_MODE=mixed LOAD_CLIENTS=1 k6 inspect tests/performance/authenticated-load.js >/dev/null
+          k6 inspect -e LOAD_MODE=mixed -e LOAD_CLIENTS=1 tests/performance/authenticated-load.js >/dev/null
           rm tests/performance/http-sessions.json
           python3 tests/performance/login-sessions.py
           cd tests/performance
           for clients in 1 10 25 50; do
-            LOAD_MODE=mixed LOAD_CLIENTS=$clients k6 run authenticated-load.js
+            k6 run -e LOAD_MODE=mixed -e LOAD_CLIENTS="$clients" authenticated-load.js
             # Reset only by waiting for the actual configured time window.
             sleep 61
           done
-          LOAD_MODE=limits LOAD_CLIENTS=1 k6 run authenticated-load.js
+          k6 run -e LOAD_MODE=limits -e LOAD_CLIENTS=1 authenticated-load.js
           rm -f http-sessions.json http-fixture.json
           cd ../..
       - uses: actions/upload-artifact@v4
