@@ -3,7 +3,7 @@ namespace App\Portal;
 use App\Models\User;
 final class DecisionEngine {
     private const METRIC_MAP=['overdue_tasks'=>'overdue_tasks','sync_failures'=>'failed_syncs','pending_approvals'=>'pending_approvals','activity_drop'=>'observed_events'];
-    public function __construct(private EvidenceEngine $evidence,private BusinessGoals $goals,private EntityMapping $entities,private ConflictDetector $conflicts){}
+    public function __construct(private EvidenceEngine $evidence,private BusinessGoals $goals,private EntityMapping $entities,private ConflictDetector $conflicts,private OutcomeLearning $learning){}
     public function analyze(User $user,int $page=1): array {
         $goalScope=$this->goals->scope($user);
         $scan=$this->evidence->scan($user);
@@ -54,6 +54,11 @@ final class DecisionEngine {
                     'goals'=>[],'url'=>route('conflicts.show',$entity->id),'finding_key'=>null];
             }
         }
+        $history=$this->learning->summarize($user)['groups'];
+        foreach($recommendations as &$item){
+            $item['history']=$item['finding_key']!==null?($history[$item['finding_key']]??null):null;
+        }
+        unset($item);
         usort($recommendations,fn($a,$b)=>[$a['priority'],$a['key']]<=>[$b['priority'],$b['key']]);
         return ['generated_at'=>$scan['generated_at'],'items'=>$recommendations,'entity_count'=>$entityCount,'entity_page'=>$page,'entities_scanned'=>$entities->count(),'goal_count'=>$goals->count()];
     }
