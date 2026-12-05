@@ -93,6 +93,13 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/dashboard/preferences/reset',[\App\Http\Controllers\WorkspaceReportController::class,'resetPreferences'])->name('dashboard.preferences.reset');
     });
     Route::get('/billing',[\App\Http\Controllers\BillingController::class,'index'])->middleware('throttle:20,1')->name('billing.index');
+    Route::middleware('throttle:30,1')->prefix('entities')->group(function(){
+        Route::get('/',[\App\Http\Controllers\EntityMappingController::class,'index'])->name('entities.index');
+        Route::post('/',[\App\Http\Controllers\EntityMappingController::class,'create'])->name('entities.create');
+        Route::get('/{id}',[\App\Http\Controllers\EntityMappingController::class,'show'])->whereNumber('id')->name('entities.show');
+        Route::post('/{id}/links',[\App\Http\Controllers\EntityMappingController::class,'link'])->whereNumber('id')->name('entities.link');
+        Route::delete('/{id}/links/{linkId}',[\App\Http\Controllers\EntityMappingController::class,'unlink'])->whereNumber('id')->whereNumber('linkId')->name('entities.unlink');
+    });
     Route::middleware('throttle:20,1')->prefix('goals')->group(function(){
         Route::get('/',[\App\Http\Controllers\BusinessGoalController::class,'index'])->name('goals.index');
         Route::post('/',[\App\Http\Controllers\BusinessGoalController::class,'create'])->name('goals.create');
