@@ -71,9 +71,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::delete('/{id}',[\App\Http\Controllers\BusinessRuleController::class,'remove'])->whereNumber('id')->name('rules.remove');
     });
     Route::get('/intelligence', [\App\Http\Controllers\IntelligenceController::class,'index'])->name('intelligence.index');
-    Route::get('/dashboard', fn () => view('portal.dashboard', [
-        'organization'=>Organization::findOrFail(auth()->user()->organization_id),
-    ]))->name('dashboard');
+    Route::get('/dashboard',[\App\Http\Controllers\DashboardController::class,'index'])->name('dashboard');
     Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
         Route::get('/', [\App\Http\Controllers\WebhookSourceController::class,'index'])->name('webhooks.index');
         Route::post('/', [\App\Http\Controllers\WebhookSourceController::class,'create'])->name('webhooks.create');
