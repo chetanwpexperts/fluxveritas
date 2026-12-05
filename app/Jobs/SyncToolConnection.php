@@ -21,6 +21,8 @@ final class SyncToolConnection implements ShouldQueue {
         try {
             $count=$engine->sync($this->organizationId,$this->connectionId);
             $this->scoped()->where('status','running')->update(['status'=>'succeeded','event_count'=>$count,'finished_at'=>now()]);
+        } catch (\DomainException $e) {
+            $this->failRun($e->getMessage()==='event_quota'?'event_quota':'sync_failed');
         } catch (Throwable) {
             // Never persist provider bodies, credentials or raw exception text.
             $this->failRun('sync_failed');

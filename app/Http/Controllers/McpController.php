@@ -4,6 +4,7 @@ use App\FluxMcp\DiscoveryClient;
 use App\FluxMcp\EndpointPolicy;
 use App\Models\McpConnection;
 use Illuminate\Http\Request;
+use App\Portal\ResourceLimits;
 use Illuminate\Support\Facades\DB;
 final class McpController extends Controller {
     private function org(Request $request): int {
@@ -18,7 +19,12 @@ final class McpController extends Controller {
         $org=$this->org($request);
         $data=$request->validate(['endpoint'=>['required','string','max:200'],'credential'=>['required','string','max:4096']]);
         try{$policy->host($data['endpoint']);}catch(\InvalidArgumentException){return back()->withErrors(['endpoint'=>'MCP endpoint is not approved.']);}
-        McpConnection::updateOrCreate(['organization_id'=>$org,'endpoint'=>$data['endpoint']],['credential'=>$data['credential'],'tools'=>null,'discovered_at'=>null,'allowed_tools'=>null]);
+        DB::transaction(function()use($org,$data){
+            ResourceLimits::lock($org);
+            $identity=['organization_id'=>$org,'endpoint'=>$data['endpoint']];
+            ResourceLimits::connection('mcp_connections','mcp_connections',$identity);
+            McpConnection::updateOrCreate($identity,['credential'=>$data['credential'],'tools'=>null,'discovered_at'=>null,'allowed_tools'=>null]);
+        });
         return back()->with('status','Connection saved. Discover tools to verify access.');
     }
     public function discover(Request $request,int $id,DiscoveryClient $client){

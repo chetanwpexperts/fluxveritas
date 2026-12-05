@@ -29,3 +29,11 @@ Artisan::command('portal:production-check', function (\App\Portal\ProductionChec
     $this->info('Production configuration preflight passed.');
     return 0;
 })->purpose('Check deployment configuration without displaying secrets');
+
+Artisan::command('portal:prune-sync-history {organization : Organization ID} {--apply : Delete eligible terminal runs}', function (\App\Portal\SyncHistoryRetention $retention) {
+    $org=filter_var($this->argument('organization'),FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+    if($org===false||!\App\Models\Organization::whereKey($org)->exists()){$this->error('Invalid organization.');return 1;}
+    $count=$retention->run($org,(bool)$this->option('apply'));
+    $this->info(($this->option('apply')?'Deleted: ':'Dry run eligible: ').$count.' (maximum 500 per invocation)');
+    return 0;
+})->purpose('Preview or prune old terminal sync history for one organization');
