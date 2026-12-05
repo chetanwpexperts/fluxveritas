@@ -12,6 +12,7 @@
 @php
 $user=auth()->user();$owner=$user->role==='owner';
 $modules=[
+['Evidence center','◎','Inspect supporting records and evidence-backed review guidance.','evidence.index',true],
 ['Business assistant','✧','Ask supported questions about your workspace without AI.','assistant.index',true],
 ['Projects & teams','▤','Manage shared projects and assigned tasks.','projects.index',true],
 ['Intelligence','◫','Observed event counts and activity timeline.','intelligence.index',\App\Portal\Permissions::allows($user,'analytics.read')],
