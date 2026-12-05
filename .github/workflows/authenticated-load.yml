@@ -1,0 +1,107 @@
+name: Authenticated HTTP load
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  authenticated-load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [mysql, pgsql]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: fluxveritas_benchmark
+          MYSQL_USER: flux
+          MYSQL_PASSWORD: ci-password
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: fluxveritas_benchmark
+          POSTGRES_USER: flux
+          POSTGRES_PASSWORD: ci-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U flux -d fluxveritas_benchmark"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8878
+      DB_CONNECTION: ${{ matrix.database }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: ${{ matrix.database == 'mysql' && '3306' || '5432' }}
+      DB_DATABASE: fluxveritas_benchmark
+      DB_USERNAME: flux
+      DB_PASSWORD: ci-password
+      DB_URL: ''
+      BCRYPT_ROUNDS: 4
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: 'true'
+      SESSION_SECURE_COOKIE: 'false'
+      PORTAL_REQUIRE_VERIFIED_EMAIL: 'false'
+      MAIL_MAILER: array
+      QUEUE_CONNECTION: database
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_pgsql, mbstring
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Migrate isolated CI database
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --force
+      - name: Install k6
+        run: |
+          curl -fsSL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz -o /tmp/k6.tgz
+          tar -xzf /tmp/k6.tgz -C /tmp
+          sudo install -m 0755 /tmp/k6-v1.4.2-linux-amd64/k6 /usr/local/bin/k6
+          k6 version
+      - name: Authenticated mixed workload
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export LOAD_TEST_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$LOAD_TEST_PASSWORD"
+          php tests/performance/benchmark.php http-fixture > tests/performance/http-fixture.json
+          PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8878 -t public public/index.php > /tmp/outraqhq-http-load.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -f tests/performance/http-fixture.json tests/performance/http-sessions.json /tmp/outraqhq-http-load.log' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8878/up >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8878/up >/dev/null
+          python3 tests/performance/login-sessions.py
+          cd tests/performance
+          for clients in 1 10 25 50; do
+            LOAD_MODE=mixed LOAD_CLIENTS=$clients k6 run authenticated-load.js
+            # Reset only by waiting for the actual configured time window.
+            sleep 61
+          done
+          LOAD_MODE=limits LOAD_CLIENTS=1 k6 run authenticated-load.js
+          rm -f http-sessions.json http-fixture.json
+          cd ../..
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authenticated-load-${{ matrix.database }}
+          path: tests/performance/load-*.json
+          if-no-files-found: warn
+          retention-days: 7

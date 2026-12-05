@@ -1,1 +1,4 @@
 report.json
+http-fixture.json
+http-sessions.json
+load-*.json

@@ -17,12 +17,15 @@ requireCheck(!DB::table('organizations')->exists()&&!DB::table('users')->exists(
 Http::preventStrayRequests();
 $today=now()->utc()->startOfDay();
 $owners=[];$entities=[];$goals=[];$projects=[];$viewer=null;
-DB::transaction(function()use(&$owners,&$entities,&$goals,&$projects,&$viewer,$today){
+$seedOnly=($argv[1]??'')==='http-fixture';
+$password=$seedOnly?getenv('LOAD_TEST_PASSWORD'):null;
+if($seedOnly){requireCheck(is_string($password)&&strlen($password)>=16,'Ephemeral load password required');}
+DB::transaction(function()use(&$owners,&$entities,&$goals,&$projects,&$viewer,$today,$password){
     $mapping=app(EntityMapping::class);$detector=app(ConflictDetector::class);$memory=app(BusinessMemory::class);
     for($o=0;$o<3;$o++){
         $org=Organization::create(['name'=>'Benchmark tenant '.$o,'slug'=>'benchmark-'.$o]);
         for($u=0;$u<($o===0?8:6);$u++){
-            $user=new User(['name'=>"Synthetic user $o-$u",'email'=>"benchmark-$o-$u@example.test",'password'=>Str::random(32)]);
+            $user=new User(['name'=>"Synthetic user $o-$u",'email'=>"benchmark-$o-$u@example.test",'password'=>($password??Str::random(32))]);
             $user->organization_id=$org->id;$user->role=$u===0?'owner':'viewer';$user->is_active=true;$user->save();
             if($u===0){$owners[$o]=$user;}elseif($o===0&&$u===1){$viewer=$user;}
         }
@@ -70,6 +73,18 @@ DB::transaction(function()use(&$owners,&$entities,&$goals,&$projects,&$viewer,$t
 });
 $expected=['organizations'=>3,'users'=>20,'projects'=>10,'tasks'=>200,'integration_events'=>5000,'webhook_events'=>5000,'business_goals'=>15,'business_goal_observations'=>900,'business_decisions'=>50,'business_decision_reviews'=>30,'business_entities'=>20,'entity_source_comparisons'=>15];
 foreach($expected as $table=>$count){requireCheck(DB::table($table)->count()===$count,'Fixture count mismatch: '.$table);}
+if($seedOnly){
+    // Additional owners exercise independent per-user limits without bypassing login.
+    // Each tenant keeps its existing data; only disposable test accounts are added.
+    $accounts=[];
+    for($i=0;$i<50;$i++){
+        $o=$i%3;$u=new User(['name'=>'Load user '.$i,'email'=>'load-'.$i.'@example.test','password'=>$password]);
+        $u->organization_id=$owners[$o]->organization_id;$u->role='owner';$u->is_active=true;$u->email_verified_at=now();$u->save();
+        $accounts[]=['email'=>$u->email,'tenant'=>$o,'foreign_entity'=>$entities[($o+1)%3][0]];
+    }
+    echo json_encode(['accounts'=>$accounts,'fixture'=>$expected,'viewer'=>'benchmark-0-1@example.test'],JSON_THROW_ON_ERROR)."\n";
+    exit;
+}
 $queryCount=0;$sqlMs=0.0;$counting=false;
 DB::listen(function($event)use(&$queryCount,&$sqlMs,&$counting){if($counting){$queryCount++;$sqlMs+=$event->time;}});
 $rows=[];$failures=[];
