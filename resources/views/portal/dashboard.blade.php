@@ -3,12 +3,14 @@
 @section('content')
 <section class="panel hero"><p class="eyebrow muted">Organization workspace</p><h1>{{ $organization->name }}</h1><p>Welcome, {{ auth()->user()->name }}. Connect your tools, understand activity and manage your projects from one workspace.</p><p class="muted">Your workspace works without an AI subscription. No fabricated activity or individual performance scores.</p></section>
 <div class="grid metric-grid">@foreach($metrics as $metric)<section class="panel metric"><div class="metric-label">{{ $metric['label'] }}</div><div class="metric-number">{{ number_format($metric['value']) }}</div><div class="muted">{{ $metric['detail'] }}</div></section>@endforeach</div>
+@include('portal.command-center')
 <h2 class="section-title">Your workspace</h2>
 @php
 $user=auth()->user();$owner=$user->role==='owner';
 $modules=[
 ['Projects & teams','▤','Manage shared projects and assigned tasks.','projects.index',true],
 ['Intelligence','◫','Observed event counts and activity timeline.','intelligence.index',\App\Portal\Permissions::allows($user,'analytics.read')],
+['Marketplace','▧','Discover and configure supported application connectors.','marketplace.index',$owner],
 ['Integrations','◇','Connect repositories, webhooks and approved REST APIs.','tools.index',$owner],
 ['Business rules','⚑','Configure deterministic conditions and review internal alerts.','rules.index',$owner],
 ['Automation','⇄','Rule-triggered internal review workflows and approvals.','workflows.index',$owner],
