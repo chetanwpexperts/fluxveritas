@@ -15,6 +15,14 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function () {
+    Route::middleware('throttle:30,1')->prefix('rules')->group(function(){
+        Route::get('/',[\App\Http\Controllers\BusinessRuleController::class,'index'])->name('rules.index');
+        Route::post('/',[\App\Http\Controllers\BusinessRuleController::class,'create'])->name('rules.create');
+        Route::post('/{id}/evaluate',[\App\Http\Controllers\BusinessRuleController::class,'evaluate'])->whereNumber('id')->name('rules.evaluate');
+        Route::post('/{id}/toggle',[\App\Http\Controllers\BusinessRuleController::class,'toggle'])->whereNumber('id')->name('rules.toggle');
+        Route::post('/alerts/{id}/ack',[\App\Http\Controllers\BusinessRuleController::class,'acknowledge'])->whereNumber('id')->name('rules.ack');
+        Route::delete('/{id}',[\App\Http\Controllers\BusinessRuleController::class,'remove'])->whereNumber('id')->name('rules.remove');
+    });
     Route::get('/intelligence', [\App\Http\Controllers\IntelligenceController::class,'index'])->name('intelligence.index');
     Route::get('/dashboard', fn () => view('portal.dashboard', [
         'organization'=>Organization::findOrFail(auth()->user()->organization_id),
