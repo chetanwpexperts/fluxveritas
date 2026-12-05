@@ -4,6 +4,8 @@ use App\Models\WebhookSource;
 use App\Models\WebhookEvent;
 use App\FluxConnect\WebhookMapper;
 use Illuminate\Http\Request;
+use App\Portal\ResourceLimits;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 final class WebhookSourceController extends Controller {
     private function org(Request $request): int {
@@ -20,7 +22,11 @@ final class WebhookSourceController extends Controller {
         $rules=['name'=>['required','string','max:120']];
         foreach(WebhookMapper::FIELDS as $field){$rules[$field]=['required','string','max:160','regex:'.WebhookMapper::PATH_PATTERN];}
         $data=$request->validate($rules);
-        $source=WebhookSource::create(['organization_id'=>$org,'public_id'=>(string)Str::uuid(),'name'=>$data['name'],'secret'=>bin2hex(random_bytes(32)),'mapping'=>array_intersect_key($data,array_flip(WebhookMapper::FIELDS))]);
+        $source=DB::transaction(function()use($org,$data){
+            ResourceLimits::lock($org);
+            abort_if(WebhookSource::where('organization_id',$org)->count()>=ResourceLimits::limit('webhook_sources'),429,'Workspace webhook source limit reached.');
+            return WebhookSource::create(['organization_id'=>$org,'public_id'=>(string)Str::uuid(),'name'=>$data['name'],'secret'=>bin2hex(random_bytes(32)),'mapping'=>array_intersect_key($data,array_flip(WebhookMapper::FIELDS))]);
+        });
         return response()->view('portal.webhook-secret',['source'=>$source])->header('Cache-Control','no-store');
     }
     public function rotate(Request $request,int $id){

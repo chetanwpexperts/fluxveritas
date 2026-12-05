@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\FluxConnect\WebhookMapper;
+use App\Portal\ResourceLimits;
 use App\Models\WebhookSource;
 use App\Models\WebhookEvent;
 use Illuminate\Http\Request;
@@ -21,8 +22,11 @@ final class WebhookReceiverController extends Controller {
             $event=$mapper->map($payload,$source->mapping);
         } catch(\Exception){return response()->json(['error'=>'Invalid event payload'],422);}
         $created=DB::transaction(function() use($source,$event){
+            ResourceLimits::lock((int)$source->organization_id);
             $current=WebhookSource::whereKey($source->id)->lockForUpdate()->first();
             abort_unless($current&&$current->getRawOriginal('secret')===$source->getRawOriginal('secret')&&$current->mapping===$source->mapping,401);
+            if(WebhookEvent::where('webhook_source_id',$current->id)->where('external_id',$event['external_id'])->exists()){return false;}
+            abort_if(ResourceLimits::events((int)$source->organization_id)>=ResourceLimits::limit('events'),429,'Workspace event limit reached.');
             return WebhookEvent::firstOrCreate(['webhook_source_id'=>$current->id,'external_id'=>$event['external_id']],['kind'=>$event['kind'],'occurred_at'=>$event['occurred_at']])->wasRecentlyCreated;
         });
         return response()->json(['accepted'=>true,'duplicate'=>!$created],$created?201:200);
