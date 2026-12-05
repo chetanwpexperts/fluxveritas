@@ -10,7 +10,7 @@
 @foreach($connections as $connection)
 <section class="panel"><h2>{{ $connection->endpoint }}</h2>
 <form method="post" action="{{ route('mcp.permissions',$connection->id) }}">@csrf
-@forelse($connection->tools['names']??[] as $tool)<label><input style="width:auto;display:inline" type="checkbox" name="tools[]" value="{{ $tool }}" @checked(in_array($tool,$connection->allowed_tools??[],true))> {{ $tool }}</label>@empty<p>Discover tools first.</p>@endforelse
+@forelse($connection->tools['names']??[] as $tool)<label><input class="inline-checkbox" type="checkbox" name="tools[]" value="{{ $tool }}" @checked(in_array($tool,$connection->allowed_tools??[],true))> {{ $tool }}</label>@empty<p>Discover tools first.</p>@endforelse
 <button>Save permitted tools</button></form>
 @if($connection->allowed_tools)
 <form method="post" action="{{ route('mcp.request',$connection->id) }}">@csrf
@@ -22,11 +22,11 @@
 @endif
 <section class="panel"><h2>Execution history</h2>
 @forelse($runs as $run)
-<div style="border-top:1px solid #ddd;padding:12px 0"><strong>Run #{{ $run->id }} — {{ $run->tool }}</strong><p>Connection #{{ $run->mcp_connection_id }} · {{ $run->status }} · {{ $run->created_at }}</p>
-<p>Arguments:</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $run->arguments }}</pre>
+<div class="record-divider"><strong>Run #{{ $run->id }} — {{ $run->tool }}</strong><p>Connection #{{ $run->mcp_connection_id }} · {{ $run->status }} · {{ $run->created_at }}</p>
+<p>Arguments:</p><pre class="wrapped-content">{{ $run->arguments }}</pre>
 @if($enabled&&$run->status==='awaiting_approval')<form method="post" action="{{ route('mcp.decide',$run->id) }}">@csrf<button name="approve" value="1">Approve and execute externally</button> <button name="approve" value="0">Reject</button></form>@endif
 @if($run->status==='outcome_unknown')<p>Remote effects may have occurred. Verify with the external service before creating another request.</p>@endif
-@if($run->result)<p>Untrusted remote result:</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $run->result }}</pre>@endif
+@if($run->result)<p>Untrusted remote result:</p><pre class="wrapped-content">{{ $run->result }}</pre>@endif
 @if(!in_array($run->status,['running','awaiting_approval'],true))<form method="post" action="{{ route('mcp.clear',$run->id) }}">@csrf<button>Clear stored arguments and result</button></form>@endif
 </div>@empty<p>No execution requests.</p>@endforelse
 <p>@if($runs->previousPageUrl())<a href="{{ $runs->previousPageUrl() }}">Previous runs</a>@endif @if($runs->nextPageUrl())<a href="{{ $runs->nextPageUrl() }}">Next runs</a>@endif</p></section>

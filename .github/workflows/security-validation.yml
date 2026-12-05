@@ -1,0 +1,78 @@
+name: Security release validation
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8877
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /tmp/outraqhq-release.sqlite
+      DB_URL: ''
+      SESSION_DRIVER: database
+      SESSION_COOKIE: outraqhq-security-session
+      SESSION_ENCRYPT: 'true'
+      SESSION_HTTP_ONLY: 'true'
+      SESSION_SAME_SITE: lax
+      SESSION_SECURE_COOKIE: 'false'
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: array
+      PORTAL_REQUIRE_VERIFIED_EMAIL: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring, curl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Dependency audit
+        run: composer audit --locked --no-interaction
+      - name: HTTP security checks
+        run: |
+          set -euo pipefail
+          umask 077
+          test ! -e "$DB_DATABASE"
+          cp .env.example .env
+          php artisan key:generate
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          export RELEASE_TEST_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$RELEASE_TEST_PASSWORD"
+          php tests/release/fixture.php > tests/security/fixture.json
+          php artisan serve --host=127.0.0.1 --port=8877 > /tmp/outraqhq-security.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -f tests/security/fixture.json "$DB_DATABASE" /tmp/outraqhq-security.log' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8877/login >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8877/login >/dev/null
+          python3 tests/security/http-checks.py
+          # Anonymous passive baseline only; no active scan or third-party target.
+          mkdir -p tests/security/zap
+          chmod 777 tests/security/zap
+          docker run --rm --network host -v "$PWD/tests/security/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t http://127.0.0.1:8877/ -m 1 -T 5 -J zap.json -r zap.html -I
+      - name: Review passive findings
+        if: always()
+        run: |
+          python3 tests/security/zap-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-release-report
+          path: |
+            tests/security/http-report.json
+            tests/security/zap/zap.json
+            tests/security/zap/zap.html
+          if-no-files-found: warn
+          retention-days: 7
