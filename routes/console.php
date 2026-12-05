@@ -21,3 +21,11 @@ Artisan::command('fluxautomation:tick', function (\App\FluxAutomation\WorkflowEn
     $this->info('Completed workflow runs: '.$engine->tick());
 })->purpose('Execute approved internal workflows');
 \Illuminate\Support\Facades\Schedule::command('fluxautomation:tick')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('portal:production-check', function (\App\Portal\ProductionChecks $checks) {
+    $failures=$checks->failures();
+    foreach($failures as $failure){$this->error($failure);}
+    if($failures){return 1;}
+    $this->info('Production configuration preflight passed.');
+    return 0;
+})->purpose('Check deployment configuration without displaying secrets');

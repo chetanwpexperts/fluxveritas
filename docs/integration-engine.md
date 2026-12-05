@@ -57,3 +57,6 @@ Local CSS/JS assets, role-aware responsive sidebar, mobile disclosure navigation
 
 ## Project lifecycle
 Owner/admin edit active projects, archive/restore without deleting tasks, update task title/description/assignee/priority/due date. Archived projects are readable but project membership, tasks, comments and integration mapping cannot be modified until restored. Explicit project members except viewers can comment (200 comments per task, 2000 characters each). Owners alone link same-organization polling connections; mapping grants no credentials or event access and does not automatically route events. Connection deletion cascades mappings. No automatic deadline reminders, comment editing/deletion, webhook mapping or project-level event analytics yet.
+
+## Initial production security hardening
+See docs/security-hardening.md for preflight command, implemented protections and outstanding audit scope. Production is not certified ready.

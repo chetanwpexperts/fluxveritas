@@ -12,8 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->prepend(\App\Http\Middleware\RequireCanonicalHost::class);
+        $middleware->web(append:[\App\Http\Middleware\PortalSecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['credential', 'password', 'password_confirmation', 'current_password', 'arguments', 'token']);
+        $exceptions->dontFlash(['credential', 'password', 'password_confirmation', 'current_password', 'arguments', 'token', 'resource', 'endpoint', 'secret', 'api_key']);
     })->create();
