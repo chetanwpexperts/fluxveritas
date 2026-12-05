@@ -16,3 +16,8 @@ Artisan::command('fluxintelligence:rules', function (\App\FluxIntelligence\RuleE
     $this->info('New alerts: '.$engine->tick());
 })->purpose('Evaluate due organization business rules');
 \Illuminate\Support\Facades\Schedule::command('fluxintelligence:rules')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('fluxautomation:tick', function (\App\FluxAutomation\WorkflowEngine $engine) {
+    $this->info('Completed workflow runs: '.$engine->tick());
+})->purpose('Execute approved internal workflows');
+\Illuminate\Support\Facades\Schedule::command('fluxautomation:tick')->everyMinute()->withoutOverlapping(5);

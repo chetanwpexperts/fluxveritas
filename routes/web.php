@@ -15,6 +15,13 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function () {
+    Route::middleware('throttle:30,1')->prefix('workflows')->group(function(){
+        Route::get('/',[\App\Http\Controllers\WorkflowController::class,'index'])->name('workflows.index');
+        Route::post('/',[\App\Http\Controllers\WorkflowController::class,'create'])->name('workflows.create');
+        Route::post('/runs/{id}/decide',[\App\Http\Controllers\WorkflowController::class,'decide'])->whereNumber('id')->name('workflows.decide');
+        Route::post('/{id}/disable',[\App\Http\Controllers\WorkflowController::class,'disable'])->whereNumber('id')->name('workflows.disable');
+        Route::post('/items/{id}/complete',[\App\Http\Controllers\WorkflowController::class,'complete'])->whereNumber('id')->name('workflows.complete');
+    });
     Route::middleware('throttle:30,1')->prefix('rules')->group(function(){
         Route::get('/',[\App\Http\Controllers\BusinessRuleController::class,'index'])->name('rules.index');
         Route::post('/',[\App\Http\Controllers\BusinessRuleController::class,'create'])->name('rules.create');
