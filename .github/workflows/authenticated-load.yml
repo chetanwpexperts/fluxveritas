@@ -72,6 +72,7 @@ jobs:
           tar -xzf /tmp/k6.tgz -C /tmp
           sudo install -m 0755 /tmp/k6-v1.4.2-linux-amd64/k6 /usr/local/bin/k6
           k6 version
+          node --input-type=module --check < tests/performance/authenticated-load.js
       - name: Authenticated mixed workload
         shell: bash
         run: |
@@ -88,6 +89,10 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8878/up >/dev/null
+          # Validate k6 initialization before the lengthy authentication setup.
+          printf '{"sessions":[],"viewer":{}}' > tests/performance/http-sessions.json
+          LOAD_MODE=mixed LOAD_CLIENTS=1 k6 inspect tests/performance/authenticated-load.js >/dev/null
+          rm tests/performance/http-sessions.json
           python3 tests/performance/login-sessions.py
           cd tests/performance
           for clients in 1 10 25 50; do

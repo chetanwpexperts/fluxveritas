@@ -1,5 +1,5 @@
 import http from 'k6/http';
-import { check, sleep, fail } from 'k6';
+import { check, sleep } from 'k6';
 import { Rate, Trend, Counter } from 'k6/metrics';
 import exec from 'k6/execution';
 
@@ -17,8 +17,8 @@ const stage=mode==='mixed';
 export const options={
   scenarios:{work:{executor:'per-vu-iterations',vus:mode==='limits'?1:clients,iterations:mode==='limits'?1:3,maxDuration:'15m'}},
   thresholds:stage?{
-    valid_response:['rate==1'],unexpected_status:['count==0'],application_latency:['p(95)<2000','p(99)<5000'],checks:['rate==1'],
-  }:{checks:['rate==1']},
+    valid_response:['rate==1'],unexpected_status:['count==0'],application_latency:['p(95)<2000','p(99)<5000'],checks:['rate==1'],application_requests:['count=='+(clients*18)],
+  }:{checks:['rate==1'],expected_throttles:['count==1']},
   summaryTrendStats:['avg','min','med','max','p(95)','p(99)'],
   noCookiesReset:true,
   discardResponseBodies:false,
@@ -30,10 +30,12 @@ function apply(cookies){
 }
 function request(path,account,marker){
   const r=http.get(BASE+path,{redirects:0,tags:{module:path}});
-  const ok=r.status===200&&r.body.includes(marker);
+  const body=r.body||'';
+  const ok=r.status===200&&body.includes(marker);
   // Require absence of every foreign tenant marker, not merely absence of all foreign tenants.
-  const scoped=![0,1,2].some(o=>o!==account.tenant&&(r.body.includes('Tenant '+o+' goal ')||r.body.includes('Tenant '+o+' task ')||r.body.includes('Benchmark tenant '+o)));
+  const scoped=![0,1,2].some(o=>o!==account.tenant&&(body.includes('Tenant '+o+' goal ')||body.includes('Tenant '+o+' task ')||body.includes('Benchmark tenant '+o)));
   const pass=ok&&scoped;
+  if(!pass)console.error('Unexpected response: '+path+' status='+r.status+' tenant='+account.tenant+' marker='+ok+' scoped='+scoped);
   valid.add(pass);unexpected.add(r.status===200?0:1);requests.add(1);latency.add(r.timings.duration,{module:path});
   check(r,{'authenticated scoped response':()=>pass});
 }
@@ -46,7 +48,7 @@ export default function(){
       const r=http.get(BASE+'/executive',{redirects:0});
       const want=i<5?200:429;
       check(r,{'executive limit enforced':x=>x.status===want});
-      if(r.status===429)throttled.add(1);
+      throttled.add(r.status===429?1:0);
     }
     const risk=http.get(BASE+'/risk',{redirects:0});
     check(risk,{'risk counter independent':r=>r.status===200});
@@ -57,8 +59,8 @@ export default function(){
     return;
   }
   const i=exec.vu.idInTest-1,a=fixtures.accounts[i];
-  apply(data.sessions[i]);
   const iteration=exec.vu.iterationInScenario;
+  if(iteration===0)apply(data.sessions[i]);
   // Each stage makes <=3 calls to each restricted route per user.
   request('/dashboard',a,'Benchmark tenant '+a.tenant);
   request('/evidence',a,'Review overdue project tasks');
@@ -69,5 +71,5 @@ export default function(){
   sleep(1+iteration*.1);
 }
 export function handleSummary(data){
-  return {stdout:JSON.stringify({mode,clients,metrics:data.metrics},null,2),'load-'+mode+'-'+clients+'.json':JSON.stringify(data,null,2)};
+  return {stdout:JSON.stringify({mode,clients,metrics:data.metrics},null,2),['load-'+mode+'-'+clients+'.json']:JSON.stringify(data,null,2)};
 }
