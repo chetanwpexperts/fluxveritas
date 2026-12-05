@@ -1,0 +1,81 @@
+name: Load and concurrency
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  webhook-race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [mysql, pgsql]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: fluxveritas_load
+          MYSQL_USER: flux
+          MYSQL_PASSWORD: ci-password
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: fluxveritas_load
+          POSTGRES_USER: flux
+          POSTGRES_PASSWORD: ci-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U flux -d fluxveritas_load"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+    env:
+      PORTAL_EVENT_LIMIT: '10'
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      DB_CONNECTION: ${{ matrix.database }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: ${{ matrix.database == 'mysql' && '3306' || '5432' }}
+      DB_DATABASE: fluxveritas_load
+      DB_USERNAME: flux
+      DB_PASSWORD: ci-password
+      DB_URL: ''
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      QUEUE_CONNECTION: database
+      FLUXCONNECT_REST_HOSTS: ''
+      FLUXMCP_HOSTS: ''
+      FLUXMCP_EXECUTION_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_pgsql, mbstring, curl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate && php artisan migrate --force
+      - name: Concurrent webhook correctness
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          fixture=$(mktemp)
+          log=$(mktemp)
+          php tests/load/fixture.php seed > "$fixture"
+          # Use the real application HTTP stack with multiple PHP workers.
+          PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8766 -t public public/index.php > "$log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -f "$fixture" "$log"' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8766/up >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8766/up >/dev/null
+          python3 tests/load/webhooks.py "$fixture"
+          php tests/load/fixture.php verify
