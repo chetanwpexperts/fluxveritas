@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Integrations\AiGateway;
+use App\FluxAI\AiExecution;
 use App\Integrations\ProviderCatalog;
 use App\Models\IntegrationConnection;
 use Illuminate\Http\Request;
@@ -46,14 +46,10 @@ final class AiSettingsController extends Controller
         return back()->with('status', 'Provider disconnected.');
     }
 
-    public function test(Request $request, string $provider, AiGateway $gateway)
+    public function test(Request $request, string $provider, AiExecution $execution)
     {
-        $org = $this->organization($request);
-        try {
-            $gateway->test($org, $provider);
-            return back()->with('status', 'Provider accepted the connection test.');
-        } catch (\Exception) {
-            return back()->with('status', 'Connection test failed. Check model, credential and provider billing.');
-        }
+        $this->organization($request);
+        $run=$execution->run($request->user(),$provider,'test');
+        return back()->with('status',$run->status==='succeeded'?'Provider accepted the connection test.':'Connection test failed. Check model, credential and provider billing.');
     }
 }
