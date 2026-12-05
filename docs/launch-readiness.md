@@ -1,4 +1,4 @@
-# Independent FluxVeritas launch checklist
+# Independent OutraQHQ launch checklist
 Target domain: outraqhq.com (canonical host must be chosen consistently with redirects and APP_URL). This release replaces the old product only after explicit cutover approval. The production and historical staging branches are different applications. Never merge or migrate them as if they were the new main branch.
 
 ## Before public access
@@ -14,3 +14,6 @@ Target domain: outraqhq.com (canonical host must be chosen consistently with red
 - [ ] Verify public registration and mail, health, queue, scheduler and logs after cutover. Roll back routing if critical checks fail; reconcile any newly collected data before restoring service.
 
 This checklist is not evidence that deployment or browser testing has happened. Existing CI checks cover automated regressions, dependency audit, database engines, backup drills, webhook concurrency and deployment templates; they do not replace live validation.
+
+## Branding
+Public product and workspace name: OutraQHQ. Set APP_NAME=OutraQHQ in the new deployment environment before rebuilding config caches. Keep existing repository, service names, database names, paths and internal engine names unchanged for this release; do not rename infrastructure or change the original APP_KEY. The old production application remains separate until authorized cutover.

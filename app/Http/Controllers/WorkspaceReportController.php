@@ -20,7 +20,7 @@ final class WorkspaceReportController extends Controller {
                 fputcsv($out,array_map(fn($value)=>WorkspaceReports::csvCell((string)$value),$row),',','"','');
             }
             fclose($out);
-        },'fluxveritas-'.$data['type'].'.csv',['Content-Type'=>'text/csv; charset=UTF-8','Cache-Control'=>'no-store']);
+        },'outraqhq-'.$data['type'].'.csv',['Content-Type'=>'text/csv; charset=UTF-8','Cache-Control'=>'no-store']);
     }
     public function preferences(Request $request,DashboardPreferences $preferences){
         $available=$preferences->available($request->user());

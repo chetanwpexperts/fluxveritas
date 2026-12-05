@@ -18,7 +18,7 @@ class WorkspaceReportsTest extends TestCase {
         $id=DB::table('projects')->insertGetId(['organization_id'=>$a->id,'name'=>'Local','status'=>'active']);
         DB::table('projects')->insert(['organization_id'=>$b->id,'name'=>'Foreign','status'=>'active']);
         $this->actingAs($owner)->get('/reports')->assertOk()->assertViewHas('report',fn($r)=>$r['rows'][0]===['Projects: active',1]);
-        $csv=$this->get('/reports/export?type=projects')->assertOk()->assertDownload('fluxveritas-projects.csv')->streamedContent();
+        $csv=$this->get('/reports/export?type=projects')->assertOk()->assertDownload('outraqhq-projects.csv')->streamedContent();
         $this->assertStringContainsString('"Projects: active",1',$csv);
         $this->actingAs($viewer)->get('/reports')->assertViewHas('report',fn($r)=>$r['rows'][0]===['Projects: active',0]);
         $this->get('/reports/export?type=operations')->assertForbidden();
