@@ -9,3 +9,6 @@ AI providers are optional API integrations. ChatGPT/Claude consumer plans are no
 No AI-based hiring, firing, promotion or individual performance ranking. Use team-level operational evidence and human review.
 
 Remaining blockers: authentication and registration, tenant-aware domain models, migration fixes, connector execution and sync, CI, deployment, and privacy review.
+
+## FluxConnect first adapter
+Owner-only tool connections, encrypted tokens, fixed GitHub endpoint, explicit manual sync of latest 30 default-branch commits, unique event keys and delete cascade. No code, commit messages or author identity retained. This is a bounded snapshot, not full historical synchronization. OAuth, pagination, queues, webhooks, quotas and other adapters remain pending. Registration and CI now exist.
