@@ -1,0 +1,15 @@
+[Unit]
+Description=FluxVeritas scheduler tick
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=fluxveritas
+Group=fluxveritas
+WorkingDirectory=/srv/fluxveritas/current
+ExecStart=/usr/bin/php artisan schedule:run --no-interaction
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+UMask=0027

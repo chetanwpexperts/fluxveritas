@@ -1,0 +1,28 @@
+name: Deployment tooling
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax and safe refusal
+        run: |
+          set -euo pipefail
+          bash -n deploy/linux/prepare-release.sh
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          if bash deploy/linux/prepare-release.sh "$PWD" "$tmp" invalid; then exit 1; fi
+          if bash deploy/linux/prepare-release.sh "$PWD" "$tmp" "$(git rev-parse HEAD)"; then exit 1; fi
+          test -z "$(ls -A "$tmp")"
+      - name: Service template validation
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cp deploy/linux/*.service deploy/linux/*.timer "$tmp/"
+          sed -i 's|/usr/bin/php artisan|/usr/bin/true|' "$tmp/"*.service
+          systemd-analyze verify "$tmp/"*.service "$tmp/"*.timer
