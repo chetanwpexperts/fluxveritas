@@ -62,6 +62,9 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
     });
     Route::middleware('throttle:30,1')->prefix('workflows')->group(function(){
         Route::get('/',[\App\Http\Controllers\WorkflowController::class,'index'])->name('workflows.index');
+        Route::get('/templates',[\App\Http\Controllers\AutomationTemplateController::class,'index'])->name('workflows.templates');
+        Route::get('/templates/{key}',[\App\Http\Controllers\AutomationTemplateController::class,'show'])->name('workflows.templates.show');
+        Route::post('/templates/{key}',[\App\Http\Controllers\AutomationTemplateController::class,'install'])->name('workflows.templates.install');
         Route::get('/builder',[\App\Http\Controllers\WorkflowBuilderController::class,'index'])->name('workflows.builder');
         Route::get('/{id}/diagram',[\App\Http\Controllers\WorkflowBuilderController::class,'show'])->whereNumber('id')->name('workflows.diagram');
         Route::post('/',[\App\Http\Controllers\WorkflowController::class,'create'])->name('workflows.create');

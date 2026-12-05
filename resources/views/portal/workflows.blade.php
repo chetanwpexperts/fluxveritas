@@ -2,7 +2,7 @@
 @section('title','Automation workflows')
 @section('content')
 <p><a href="{{ route('dashboard') }}">Back to workspace</a></p>
-<section class="panel"><h1>Flux Automation</h1><p><a class="btn" href="{{ route('workflows.builder') }}">Open visual workflow builder</a></p><p>Trigger internal review items from new rule alerts. No AI or external actions. Approval is required unless explicitly disabled for this internal action.</p>
+<section class="panel"><h1>Flux Automation</h1><p><a class="btn" href="{{ route('workflows.builder') }}">Open visual workflow builder</a> <a class="btn secondary" href="{{ route('workflows.templates') }}">Browse automation templates</a></p><p>Trigger internal review items from new rule alerts. No AI or external actions. Approval is required unless explicitly disabled for this internal action.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<p role="alert">Check workflow fields.</p>@endif
 <form method="post" action="{{ route('workflows.create') }}">@csrf
