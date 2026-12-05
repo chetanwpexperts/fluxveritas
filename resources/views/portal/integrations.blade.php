@@ -22,7 +22,7 @@
 <label>Timestamp path<input name="occurred_at" value="timestamp" required></label>
 <button>Save REST connection</button></form></section>
 @foreach($connections as $connection)
-<section class="panel"><h2>{{ $connection->driver }} — {{ $connection->resource }}</h2><p>Imported records: {{ $counts[$connection->id] ?? 0 }}</p><p>Last successful sync: {{ $connection->last_synced_at ?? 'Never' }}</p>
+<section class="panel"><h2>{{ $connection->driver }} — {{ $connection->resource }}</h2><p><a href="{{ route('tools.detail',$connection->id) }}">Connection details and verification history</a></p><p>Imported records: {{ $counts[$connection->id] ?? 0 }}</p><p>Last successful sync: {{ $connection->last_synced_at ?? 'Never' }}</p>
 @if(isset($runs[$connection->id]))
 <p>Latest run: {{ $runs[$connection->id]->status }} — {{ $runs[$connection->id]->created_at }}</p>
 @if($runs[$connection->id]->status === 'failed')<p>Sync failed. Check credentials and retry using the button below.</p>@endif

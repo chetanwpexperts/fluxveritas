@@ -16,15 +16,16 @@ final class RestConnectionController extends Controller {
         $data=$request->validate($rules);
         try{$policy->host($data['resource']);}catch(\InvalidArgumentException){return back()->withErrors(['resource'=>'Endpoint is not approved.']);}
         $org=(int)$request->user()->organization_id;
-        DB::transaction(function()use($org,$data){
+        $connection=DB::transaction(function()use($org,$data){
         ResourceLimits::lock($org);
         $identity=['organization_id'=>$org,'driver'=>'rest','resource'=>$data['resource']];
         ResourceLimits::connection('tool_connections','connections',$identity);
-        ToolConnection::updateOrCreate($identity,[
+        return ToolConnection::updateOrCreate($identity,[
             'credential'=>$data['credential'],'settings'=>['header_name'=>$data['header_name'],'items_path'=>$data['items_path']??'','mapping'=>array_intersect_key($data,array_flip(WebhookMapper::FIELDS))],
             'last_synced_at'=>null,'auto_sync'=>false,'next_sync_at'=>null
         ]);
         });
+        if($request->boolean('guided')){return redirect()->route('tools.detail',$connection->id)->with('status','Connection saved. Queue a verification sync.');}
         return back()->with('status','REST connection saved. Queue a sync to verify access.');
     }
 }

@@ -16,7 +16,7 @@
 @if($entry['route'])
 <small>{{ $entry['count'] }} saved connections in this workspace</small>
 <details><summary>Setup requirements</summary><p>{{ $entry['requirements'] }}</p>@if($entry['status']==='restricted')<p>Contact the deployment operator to approve an endpoint before setup.</p>@endif</details>
-<a class="btn {{ $entry['status']==='restricted'?'secondary':'' }}" href="{{ route($entry['route'],$entry['params']).($entry['anchor']?'#'.$entry['anchor']:'') }}">{{ $entry['status']==='restricted'?'View requirements & connections':'Set up / manage' }}</a>
+<a class="btn {{ $entry['status']==='restricted'?'secondary':'' }}" href="{{ in_array($entry['id'],['github','gitlab','rest'],true)?route('tools.setup',$entry['id']):route($entry['route'],$entry['params']) }}">{{ $entry['status']==='restricted'?'View requirements & connections':'Set up / manage' }}</a>
 @else
 <small>Not available yet. No native connector has been released.</small>
 @endif
