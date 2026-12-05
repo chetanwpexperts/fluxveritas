@@ -10,7 +10,7 @@ final class SyncEngine {
         $events=$this->registry->resolve($connection->driver)->fetch($connection);
         return DB::transaction(function() use ($connection,$organizationId,$events) {
             $current=ToolConnection::where('organization_id',$organizationId)->lockForUpdate()->findOrFail($connection->id);
-            if ($current->getRawOriginal('credential') !== $connection->getRawOriginal('credential')) {
+            if ($current->getRawOriginal('credential') !== $connection->getRawOriginal('credential') || $current->getRawOriginal('settings') !== $connection->getRawOriginal('settings')) {
                 throw new \RuntimeException('Connection changed during sync.');
             }
             foreach ($events as $event) {
