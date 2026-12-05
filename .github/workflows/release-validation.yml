@@ -1,0 +1,68 @@
+name: Release validation
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8877
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /tmp/outraqhq-release.sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: log
+      PORTAL_REQUIRE_VERIFIED_EMAIL: 'false'
+      RELEASE_TEST_PASSWORD: synthetic-release-only-12345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: composer install --no-interaction --prefer-dist
+      - name: Prepare disposable database
+        run: |
+          test ! -e "$DB_DATABASE"
+          cp .env.example .env
+          php artisan key:generate
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php tests/release/fixture.php > tests/release/fixture.json
+      - name: Install browser test dependencies
+        working-directory: tests/release
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start private HTTP server and run browser checks
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8877 > /tmp/outraqhq-release-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8877/login >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8877/login >/dev/null
+          cd tests/release
+          npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-browser-report
+          path: |
+            tests/release/report/
+            tests/release/artifacts/
+            tests/release/results.xml
+          if-no-files-found: warn
+          retention-days: 7
