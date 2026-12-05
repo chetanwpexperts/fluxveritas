@@ -2,7 +2,7 @@
 $user=auth()->user();
 $groups=[
 'Workspace'=>[['dashboard','Overview','▦',true,'dashboard'],['projects.index','Projects & teams','▤',true,'projects.*'],['intelligence.index','Intelligence','◫',\App\Portal\Permissions::allows($user,'analytics.read'),'intelligence.*']],
-'Engines'=>[['tools.index','Integrations','◇',$user->role==='owner','tools.*'],['webhooks.index','Webhooks','↳',$user->role==='owner','webhooks.*'],['rules.index','Business rules','⚑',$user->role==='owner','rules.*'],['workflows.index','Automation','⇄',$user->role==='owner','workflows.*'],['ai.execution','FluxAI','✧',$user->role==='owner','ai.execution'],['mcp.index','FluxMCP','⌘',$user->role==='owner','mcp.*']],
+'Engines'=>[['marketplace.index','Marketplace','▧',$user->role==='owner','marketplace.*'],['tools.index','Integrations','◇',$user->role==='owner','tools.*'],['webhooks.index','Webhooks','↳',$user->role==='owner','webhooks.*'],['rules.index','Business rules','⚑',$user->role==='owner','rules.*'],['workflows.index','Automation','⇄',$user->role==='owner','workflows.*'],['ai.execution','FluxAI','✧',$user->role==='owner','ai.execution'],['mcp.index','FluxMCP','⌘',$user->role==='owner','mcp.*']],
 'Administration'=>[['members.index','Members','♙',\App\Portal\Permissions::allows($user,'members.manage'),'members.*'],['ai.index','AI settings','⚙',$user->role==='owner','ai.index'],['account.security','Account security','◈',true,'account.*']]
 ];
 @endphp

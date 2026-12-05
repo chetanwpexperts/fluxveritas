@@ -2,15 +2,16 @@
 @section('title','Integrations')
 @section('content')
 <p><a href="{{ route('dashboard') }}">Back to workspace</a></p>
-<section class="panel"><h1>FluxConnect</h1><p><a href="{{ route('webhooks.index') }}">Manage inbound webhooks</a></p><p>Connect external business tools. AI is not required.</p>
+<p><a href="{{ route('marketplace.index') }}">Browse integration marketplace</a></p>
+<section class="panel" id="repository-setup"><h1>FluxConnect</h1><p><a href="{{ route('webhooks.index') }}">Manage inbound webhooks</a></p><p>Connect external business tools. AI is not required.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<p role="alert">Check repository and credential fields.</p>@endif
 <h2>Read-only repository import</h2><p>GitHub: use owner/name and a repository-scoped Contents read token. GitLab.com: use numeric project ID and a scoped read_api token. Imports up to 30 recent commits without storing code, messages or author identities.</p>
 <form method="post" action="{{ route('tools.save') }}">@csrf
-<label>Provider<select name="driver"><option value="github">GitHub</option><option value="gitlab">GitLab.com</option></select></label><label>Repository or numeric project ID<input name="resource" required maxlength="200"></label>
+<label>Provider<select name="driver"><option value="github" @selected(request()->query('driver')!=='gitlab')>GitHub</option><option value="gitlab" @selected(request()->query('driver')==='gitlab')>GitLab.com</option></select></label><label>Repository or numeric project ID<input name="resource" required maxlength="200"></label>
 <label>Access token<input type="password" name="credential" required autocomplete="new-password"></label>
 <button>Save connection</button></form></section>
-<section class="panel"><h2>Custom REST API</h2><p>Read-only JSON import from operator-approved HTTPS hosts. No query strings or arbitrary headers. Use non-sensitive IDs and event types.</p>
+<section class="panel" id="rest-setup"><h2>Custom REST API</h2><p>Read-only JSON import from operator-approved HTTPS hosts. No query strings or arbitrary headers. Use non-sensitive IDs and event types.</p>
 <form method="post" action="{{ route('tools.rest.save') }}">@csrf
 <label>Approved endpoint<input name="resource" type="url" required maxlength="200"></label>
 <label>Authentication<select name="header_name"><option value="Authorization">Bearer token</option><option value="X-API-Key">X-API-Key</option></select></label>
