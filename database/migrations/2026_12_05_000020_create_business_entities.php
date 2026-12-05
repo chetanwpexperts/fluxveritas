@@ -15,7 +15,7 @@ return new class extends Migration {
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->string('record_type',30);$t->unsignedBigInteger('record_id');
             $t->string('label_at_link',255);$t->string('relationship',30);$t->timestamps();
-            $t->unique(['business_entity_id','record_type','record_id']);
+            $t->unique(['business_entity_id','record_type','record_id'],'be_links_entity_record_unique');
         });
     }
     public function down(): void {Schema::dropIfExists('business_entity_links');Schema::dropIfExists('business_entities');}
