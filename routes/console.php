@@ -11,3 +11,8 @@ Artisan::command('fluxconnect:tick', function (\App\FluxConnect\ScheduleEngine $
     $this->info('Recovered: '.$engine->recover().'; due connections processed: '.$engine->dispatchDue($dispatcher));
 })->purpose('Recover stale sync runs and dispatch opt-in schedules');
 \Illuminate\Support\Facades\Schedule::command('fluxconnect:tick')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('fluxintelligence:rules', function (\App\FluxIntelligence\RuleEngine $engine) {
+    $this->info('New alerts: '.$engine->tick());
+})->purpose('Evaluate due organization business rules');
+\Illuminate\Support\Facades\Schedule::command('fluxintelligence:rules')->everyMinute()->withoutOverlapping(5);
