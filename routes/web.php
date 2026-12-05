@@ -8,6 +8,10 @@ use App\Models\Organization;
 
 Route::get('/', fn () => view('landing.index'));
 Route::middleware('guest')->group(function () {
+    Route::view('/forgot-password','portal.password-forgot')->name('password.request');
+    Route::post('/forgot-password',[\App\Http\Controllers\AccountSecurityController::class,'forgot'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}',[\App\Http\Controllers\AccountSecurityController::class,'resetForm'])->name('password.reset');
+    Route::post('/reset-password',[\App\Http\Controllers\AccountSecurityController::class,'reset'])->middleware('throttle:5,1')->name('password.update');
     Route::get('/join',[\App\Http\Controllers\MembershipController::class,'acceptForm'])->name('members.accept.form');
     Route::post('/join',[\App\Http\Controllers\MembershipController::class,'accept'])->middleware('throttle:5,1')->name('members.accept');
     Route::view('/login','portal.auth',['register'=>false])->name('login');
@@ -16,7 +20,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/register',[PortalAuthController::class,'register'])->middleware('throttle:5,1');
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
-Route::middleware(['auth',RequireActiveOrganization::class])->group(function () {
+Route::middleware(['auth',RequireActiveOrganization::class])->group(function(){
+    Route::get('/account/security',[\App\Http\Controllers\AccountSecurityController::class,'notice'])->name('account.security');
+    Route::get('/email/verify',[\App\Http\Controllers\AccountSecurityController::class,'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}',[\App\Http\Controllers\AccountSecurityController::class,'verify'])->middleware(['signed','throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification',[\App\Http\Controllers\AccountSecurityController::class,'resend'])->middleware('throttle:3,1')->name('verification.send');
+    Route::post('/account/revoke-sessions',[\App\Http\Controllers\AccountSecurityController::class,'revoke'])->middleware('throttle:5,1')->name('account.revoke');
+});
+Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\RequireVerifiedPortalEmail::class])->group(function () {
     Route::middleware('throttle:60,1')->prefix('projects')->group(function(){
         Route::get('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'index'])->name('projects.index');
         Route::post('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'create'])->name('projects.create');

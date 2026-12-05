@@ -3,6 +3,7 @@
 @section('content')
 <section class="panel auth"><h1>{{ $register ? 'Create your organization' : 'Sign in' }}</h1>
 <p class="muted">Your workspace works without an AI subscription.</p>
+@if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<ul class="error" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
 <form method="post" action="{{ route($register ? 'register' : 'login') }}">@csrf
 @if($register)
@@ -13,5 +14,5 @@
 <label>Password<input name="password" type="password" required autocomplete="{{ $register ? 'new-password' : 'current-password' }}" @if($register) minlength="12" @endif></label>
 @if($register)<label>Confirm password<input name="password_confirmation" type="password" required minlength="12" autocomplete="new-password"></label>@endif
 <button>{{ $register ? 'Create workspace' : 'Sign in' }}</button></form>
-<p><a href="{{ route($register ? 'login' : 'register') }}">{{ $register ? 'Already registered? Sign in' : 'Create an organization' }}</a></p></section>
+<p><a href="{{ route($register ? 'login' : 'register') }}">{{ $register ? 'Already registered? Sign in' : 'Create an organization' }}</a></p>@if(!$register)<p><a href="{{ route('password.request') }}">Forgot password?</a> · <a href="{{ route('members.accept.form') }}">Join with invitation</a></p>@endif</section>
 @endsection
