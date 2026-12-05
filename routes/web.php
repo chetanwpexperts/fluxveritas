@@ -93,6 +93,12 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/dashboard/preferences/reset',[\App\Http\Controllers\WorkspaceReportController::class,'resetPreferences'])->name('dashboard.preferences.reset');
     });
     Route::get('/billing',[\App\Http\Controllers\BillingController::class,'index'])->middleware('throttle:20,1')->name('billing.index');
+    Route::middleware('throttle:20,1')->prefix('memory')->group(function(){
+        Route::get('/',[\App\Http\Controllers\BusinessMemoryController::class,'index'])->name('memory.index');
+        Route::post('/',[\App\Http\Controllers\BusinessMemoryController::class,'create'])->name('memory.create');
+        Route::get('/{id}',[\App\Http\Controllers\BusinessMemoryController::class,'show'])->whereNumber('id')->name('memory.show');
+        Route::post('/{id}/review',[\App\Http\Controllers\BusinessMemoryController::class,'review'])->whereNumber('id')->name('memory.review');
+    });
     Route::get('/evidence',[\App\Http\Controllers\EvidenceController::class,'index'])->middleware('throttle:20,1')->name('evidence.index');
     Route::get('/dashboard',[\App\Http\Controllers\DashboardController::class,'index'])->name('dashboard');
     Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
