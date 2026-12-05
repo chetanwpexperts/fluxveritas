@@ -16,5 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append:[\App\Http\Middleware\PortalSecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Errors rendered outside the web middleware stack still need browser protections.
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
+            return \App\Http\Middleware\PortalSecurityHeaders::apply(request(), $response);
+        });
         $exceptions->dontFlash(['title','rationale','intended_outcome','notes','credential', 'password', 'password_confirmation', 'current_password', 'arguments', 'sample', 'question', 'token', 'resource', 'endpoint', 'secret', 'api_key']);
     })->create();

@@ -68,9 +68,12 @@ for name, value in {
 }.items():
     verify(name, h.get(name) == value)
 csp = h.get("Content-Security-Policy", "")
-for directive in ["default-src 'self'", "script-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"]:
+for directive in ["default-src 'self'", "script-src 'self'", "style-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"]:
     verify("CSP " + directive, directive in csp)
-verify("CSP excludes unsafe script policies", "'unsafe-eval'" not in csp and "script-src 'self' 'unsafe-inline'" not in csp)
+verify("CSP excludes unsafe inline and eval", "'unsafe-eval'" not in csp and "'unsafe-inline'" not in csp)
+for path, expected in [("/", 200), ("/sitemap.xml", 404)]:
+    code, headers, html = request(guest, path)
+    verify("CSP on " + path, code == expected and "style-src 'self'" in headers.get("Content-Security-Policy", "") and "'unsafe-inline'" not in headers.get("Content-Security-Policy", ""))
 verify("Anonymous private page redirect", request(guest, "/executive")[0] == 302)
 for path in ["/.env", "/.git/config", "/composer.json", "/composer.lock", "/storage/logs/laravel.log", "/vendor/autoload.php", "/database/database.sqlite", "/tests/release/fixture.php"]:
     status, headers, body = request(guest, path)

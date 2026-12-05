@@ -18,9 +18,9 @@
 @if($command['activity']!==null && in_array('activity',$display['sections'],true))
 @php($peak=max(1,max(array_column($command['activity']['trend'],'total'))))
 <section class="panel"><div class="command-heading"><div><h2>Observed activity</h2><p class="muted">{{ number_format($command['activity']['total']) }} events · Last {{ $command['activity']['period'] }} UTC calendar days</p></div><a href="{{ route('intelligence.index') }}">Explore events</a></div>
-<div class="activity-chart" style="grid-template-columns:repeat(7,minmax(0,1fr))" aria-label="Daily event totals">
+<div class="activity-chart" aria-label="Daily event totals">
 @foreach($command['activity']['trend'] as $point)
-<div class="activity-column"><span>{{ number_format($point['total']) }}</span><div class="activity-track"><div class="activity-bar" style="height:{{ round(100*$point['total']/$peak,2) }}%"></div></div><small>{{ substr($point['day'],5) }}</small></div>
+<div class="activity-column"><span>{{ number_format($point['total']) }}</span><div class="activity-track"><div class="activity-bar bar-height-{{ (int)round(100*$point['total']/$peak) }}"></div></div><small>{{ substr($point['day'],5) }}</small></div>
 @endforeach
 </div>
 @forelse($command['activity']['sources'] as $source)<p>{{ $source->source_type }}: <strong>{{ number_format($source->total) }}</strong></p>@empty<p>No observed events in this period. Connect a tool to begin collecting activity.</p>@endforelse
