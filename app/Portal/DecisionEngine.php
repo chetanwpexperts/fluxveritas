@@ -60,6 +60,6 @@ final class DecisionEngine {
         }
         unset($item);
         usort($recommendations,fn($a,$b)=>[$a['priority'],$a['key']]<=>[$b['priority'],$b['key']]);
-        return ['generated_at'=>$scan['generated_at'],'items'=>$recommendations,'entity_count'=>$entityCount,'entity_page'=>$page,'entities_scanned'=>$entities->count(),'goal_count'=>$goals->count()];
+        return ['generated_at'=>$scan['generated_at'],'items'=>$recommendations,'entity_count'=>$entityCount,'entity_page'=>$page,'entities_scanned'=>$entities->count(),'goal_count'=>$goals->count(),'goals'=>$assessments,'history'=>$history];
     }
 }
