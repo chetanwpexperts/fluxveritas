@@ -15,6 +15,12 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function () {
+    Route::middleware('throttle:10,1')->prefix('mcp')->group(function(){
+        Route::get('/',[\App\Http\Controllers\McpController::class,'index'])->name('mcp.index');
+        Route::post('/',[\App\Http\Controllers\McpController::class,'save'])->name('mcp.save');
+        Route::post('/{id}/discover',[\App\Http\Controllers\McpController::class,'discover'])->whereNumber('id')->name('mcp.discover');
+        Route::delete('/{id}',[\App\Http\Controllers\McpController::class,'remove'])->whereNumber('id')->name('mcp.remove');
+    });
     Route::middleware('throttle:30,1')->prefix('workflows')->group(function(){
         Route::get('/',[\App\Http\Controllers\WorkflowController::class,'index'])->name('workflows.index');
         Route::post('/',[\App\Http\Controllers\WorkflowController::class,'create'])->name('workflows.create');
