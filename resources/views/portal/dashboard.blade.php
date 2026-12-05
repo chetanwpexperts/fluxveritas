@@ -10,5 +10,6 @@
 <section class="panel"><h2>Automation</h2><p class="muted">Rule-triggered internal review workflows and approvals.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('workflows.index') }}">Manage workflows</a>@endif</section>
 <section class="panel"><h2>FluxMCP</h2><p class="muted">Discover tools from approved remote servers.</p>@if(auth()->user()->role === 'owner')<a class="btn" href="{{ route('mcp.index') }}">MCP connections</a>@endif</section>
 <section class="panel"><h2>Members</h2><p class="muted">Organization invitations and account access.</p>@if(\App\Portal\Permissions::allows(auth()->user(),'members.manage'))<a class="btn" href="{{ route('members.index') }}">Manage members</a>@endif</section>
+<section class="panel"><h2>Projects and teams</h2><p class="muted">Manage shared projects and assigned tasks.</p><a class="btn" href="{{ route('projects.index') }}">Open projects</a></section>
 </div>
 @endsection

@@ -4,8 +4,8 @@ use App\Models\User;
 final class Permissions {
     public const ROLES=['admin','manager','member','viewer','employee'];
     private const GRANTS=[
-        'owner'=>['members.manage','analytics.read','secrets.manage','external.execute'],
-        'admin'=>['members.manage','analytics.read'],
+        'owner'=>['members.manage','analytics.read','secrets.manage','external.execute','projects.manage'],
+        'admin'=>['members.manage','analytics.read','projects.manage'],
         'manager'=>['analytics.read'],
         'member'=>['analytics.read'],
         'viewer'=>['analytics.read'],
