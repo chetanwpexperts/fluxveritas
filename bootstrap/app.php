@@ -16,5 +16,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append:[\App\Http\Middleware\PortalSecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['credential', 'password', 'password_confirmation', 'current_password', 'arguments', 'token', 'resource', 'endpoint', 'secret', 'api_key']);
+        $exceptions->dontFlash(['credential', 'password', 'password_confirmation', 'current_password', 'arguments', 'sample', 'token', 'resource', 'endpoint', 'secret', 'api_key']);
     })->create();

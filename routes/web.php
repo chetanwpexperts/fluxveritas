@@ -85,6 +85,10 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/{id}/rotate', [\App\Http\Controllers\WebhookSourceController::class,'rotate'])->whereNumber('id')->name('webhooks.rotate');
         Route::delete('/{id}', [\App\Http\Controllers\WebhookSourceController::class,'remove'])->whereNumber('id')->name('webhooks.remove');
     });
+    Route::middleware('throttle:20,1')->group(function(){
+        Route::get('/mapping',[\App\Http\Controllers\MappingPreviewController::class,'index'])->name('mapping.index');
+        Route::post('/mapping',[\App\Http\Controllers\MappingPreviewController::class,'preview'])->name('mapping.preview');
+    });
     Route::get('/marketplace',[\App\Http\Controllers\MarketplaceController::class,'index'])->middleware('throttle:60,1')->name('marketplace.index');
     Route::middleware('throttle:10,1')->prefix('integrations')->group(function () {
         Route::get('/', [\App\Http\Controllers\ToolConnectionController::class,'index'])->name('tools.index');

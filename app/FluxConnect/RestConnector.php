@@ -28,17 +28,6 @@ final class RestConnector implements Connector {
         $response=$request->get($url);
         if(!$response->successful()||strlen($response->body())>1048576){throw new RuntimeException('REST request failed.');}
         $payload=json_decode($response->body(),true,32,JSON_THROW_ON_ERROR);
-        $path=$settings['items_path']??'';
-        if($path!==''&&!preg_match(WebhookMapper::PATH_PATTERN,$path)){throw new RuntimeException('Invalid items path.');}
-        $rows=$path===''?$payload:data_get($payload,$path);
-        if(!is_array($rows)||!array_is_list($rows)||count($rows)>100){throw new RuntimeException('Expected a list of up to 100 records.');}
-        $events=[];
-        foreach($rows as $row){
-            if(!is_array($row)){throw new RuntimeException('Invalid REST record.');}
-            $event=$this->mapper->map($row,$settings['mapping']??[]);
-            if(strlen($event['kind'])>50){throw new RuntimeException('Event type too long.');}
-            $events[]=$event+['metadata'=>[]];
-        }
-        return $events;
+        return (new RestPayloadMapper($this->mapper))->map($payload,$settings);
     }
 }
