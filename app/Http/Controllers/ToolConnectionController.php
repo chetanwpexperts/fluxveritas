@@ -2,7 +2,8 @@
 namespace App\Http\Controllers;
 use App\Models\ToolConnection;
 use App\Models\IntegrationEvent;
-use App\FluxConnect\SyncEngine;
+use App\FluxConnect\SyncDispatcher;
+use App\Models\SyncRun;
 use Illuminate\Http\Request;
 final class ToolConnectionController extends Controller {
     private function org(Request $request): int {
@@ -12,7 +13,8 @@ final class ToolConnectionController extends Controller {
     public function index(Request $request) {
         $connections=ToolConnection::where('organization_id',$this->org($request))->orderBy('id')->get();
         $counts=IntegrationEvent::whereIn('tool_connection_id',$connections->pluck('id'))->selectRaw('tool_connection_id, count(*) as total')->groupBy('tool_connection_id')->pluck('total','tool_connection_id');
-        return view('portal.integrations',compact('connections','counts'));
+        $runs=SyncRun::whereIn('tool_connection_id',$connections->pluck('id'))->orderByDesc('id')->get()->unique('tool_connection_id')->keyBy('tool_connection_id');
+        return view('portal.integrations',compact('connections','counts','runs'));
     }
     public function save(Request $request) {
         $org=$this->org($request);
@@ -21,12 +23,9 @@ final class ToolConnectionController extends Controller {
         ToolConnection::updateOrCreate(['organization_id'=>$org,'driver'=>'github','resource'=>strtolower($data['resource'])],['credential'=>$data['credential'],'last_synced_at'=>null]);
         return back()->with('status','Connection saved. Run a sync to verify access.');
     }
-    public function sync(Request $request,int $id,SyncEngine $engine) {
-        $org=$this->org($request);
-        ToolConnection::where('organization_id',$org)->findOrFail($id);
-        try { $count=$engine->sync($org,$id); }
-        catch (\Exception) { return back()->with('status','Sync failed. Check repository permissions and connection settings.'); }
-        return back()->with('status',"Processed {$count} recent commit records.");
+    public function sync(Request $request,int $id,SyncDispatcher $dispatcher) {
+        $run=$dispatcher->enqueue($this->org($request),$id);
+        return back()->with('status','Sync run status: '.$run->status.'. Refresh this page to check progress.');
     }
     public function remove(Request $request,int $id) {
         ToolConnection::where('organization_id',$this->org($request))->findOrFail($id)->delete();
