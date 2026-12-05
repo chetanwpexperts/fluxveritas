@@ -124,10 +124,10 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::get('/{id}',[\App\Http\Controllers\BusinessMemoryController::class,'show'])->whereNumber('id')->name('memory.show');
         Route::post('/{id}/review',[\App\Http\Controllers\BusinessMemoryController::class,'review'])->whereNumber('id')->name('memory.review');
     });
-    Route::get('/executive',[\App\Http\Controllers\ExecutiveCenterController::class,'index'])->middleware('throttle:5,1')->name('executive.index');
-    Route::get('/risk',[\App\Http\Controllers\BusinessRiskController::class,'index'])->middleware('throttle:5,1')->name('risk.index');
-    Route::get('/learning',[\App\Http\Controllers\OutcomeLearningController::class,'index'])->middleware('throttle:10,1')->name('learning.index');
-    Route::get('/decisions',[\App\Http\Controllers\DecisionEngineController::class,'index'])->middleware('throttle:10,1')->name('decisions.index');
+    Route::get('/executive',[\App\Http\Controllers\ExecutiveCenterController::class,'index'])->middleware('throttle:5,1,executive:')->name('executive.index');
+    Route::get('/risk',[\App\Http\Controllers\BusinessRiskController::class,'index'])->middleware('throttle:5,1,risk:')->name('risk.index');
+    Route::get('/learning',[\App\Http\Controllers\OutcomeLearningController::class,'index'])->middleware('throttle:10,1,learning:')->name('learning.index');
+    Route::get('/decisions',[\App\Http\Controllers\DecisionEngineController::class,'index'])->middleware('throttle:10,1,decisions:')->name('decisions.index');
     Route::get('/evidence',[\App\Http\Controllers\EvidenceController::class,'index'])->middleware('throttle:20,1')->name('evidence.index');
     Route::get('/dashboard',[\App\Http\Controllers\DashboardController::class,'index'])->name('dashboard');
     Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
