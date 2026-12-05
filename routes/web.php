@@ -78,6 +78,10 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::delete('/{id}',[\App\Http\Controllers\BusinessRuleController::class,'remove'])->whereNumber('id')->name('rules.remove');
     });
     Route::get('/intelligence', [\App\Http\Controllers\IntelligenceController::class,'index'])->name('intelligence.index');
+    Route::middleware('throttle:20,1')->group(function(){
+        Route::get('/assistant',[\App\Http\Controllers\BusinessAssistantController::class,'index'])->name('assistant.index');
+        Route::post('/assistant',[\App\Http\Controllers\BusinessAssistantController::class,'ask'])->name('assistant.ask');
+    });
     Route::get('/dashboard',[\App\Http\Controllers\DashboardController::class,'index'])->name('dashboard');
     Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
         Route::get('/', [\App\Http\Controllers\WebhookSourceController::class,'index'])->name('webhooks.index');
