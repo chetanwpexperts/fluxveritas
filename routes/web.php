@@ -18,6 +18,12 @@ Route::middleware(['auth',RequireActiveOrganization::class])->group(function () 
     Route::get('/dashboard', fn () => view('portal.dashboard', [
         'organization'=>Organization::findOrFail(auth()->user()->organization_id),
     ]))->name('dashboard');
+    Route::middleware('throttle:10,1')->prefix('integrations')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ToolConnectionController::class,'index'])->name('tools.index');
+        Route::post('/', [\App\Http\Controllers\ToolConnectionController::class,'save'])->name('tools.save');
+        Route::post('/{id}/sync', [\App\Http\Controllers\ToolConnectionController::class,'sync'])->whereNumber('id')->name('tools.sync');
+        Route::delete('/{id}', [\App\Http\Controllers\ToolConnectionController::class,'remove'])->whereNumber('id')->name('tools.remove');
+    });
     Route::middleware('throttle:20,1')->prefix('settings/ai')->group(function () {
         Route::get('/', [AiSettingsController::class, 'index'])->name('ai.index');
         Route::post('/', [AiSettingsController::class, 'save'])->name('ai.save');
