@@ -6,7 +6,7 @@ use RuntimeException;
 final class DiscoveryClient {
     private const VERSION='2025-06-18';
     public function __construct(private EndpointPolicy $policy){}
-    public function discover(McpConnection $connection): array {
+    private function session(McpConnection $connection): array {
         $host=$this->policy->host($connection->endpoint);
         $ip=$this->policy->resolve($host);
         if(!extension_loaded('curl')){throw new RuntimeException('MCP requires cURL.');}
@@ -29,6 +29,14 @@ final class DiscoveryClient {
         if($session!==null&&!preg_match('/\\A[!-~]{1,200}\\z/',$session)){throw new RuntimeException('Invalid session.');}
         $ack=$send(['jsonrpc'=>'2.0','method'=>'notifications/initialized'],$session,$version);
         if($ack->status()!==202){throw new RuntimeException('MCP initialization not acknowledged.');}
+        return [$send,$session,$version];
+    }
+    public function call(McpConnection $connection,string $tool,\stdClass $arguments): array {
+        [$send,$session,$version]=$this->session($connection);
+        return $this->result($send(['jsonrpc'=>'2.0','id'=>2,'method'=>'tools/call','params'=>['name'=>$tool,'arguments'=>$arguments]],$session,$version),2);
+    }
+    public function discover(McpConnection $connection): array {
+        [$send,$session,$version]=$this->session($connection);
         $list=$this->result($send(['jsonrpc'=>'2.0','id'=>2,'method'=>'tools/list','params'=>(object)[]],$session,$version),2);
         $tools=$list['tools']??null;
         if(!is_array($tools)||!array_is_list($tools)||count($tools)>100){throw new RuntimeException('Invalid tool list.');}

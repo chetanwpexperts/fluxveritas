@@ -18,7 +18,7 @@ final class McpController extends Controller {
         $org=$this->org($request);
         $data=$request->validate(['endpoint'=>['required','string','max:200'],'credential'=>['required','string','max:4096']]);
         try{$policy->host($data['endpoint']);}catch(\InvalidArgumentException){return back()->withErrors(['endpoint'=>'MCP endpoint is not approved.']);}
-        McpConnection::updateOrCreate(['organization_id'=>$org,'endpoint'=>$data['endpoint']],['credential'=>$data['credential'],'tools'=>null,'discovered_at'=>null]);
+        McpConnection::updateOrCreate(['organization_id'=>$org,'endpoint'=>$data['endpoint']],['credential'=>$data['credential'],'tools'=>null,'discovered_at'=>null,'allowed_tools'=>null]);
         return back()->with('status','Connection saved. Discover tools to verify access.');
     }
     public function discover(Request $request,int $id,DiscoveryClient $client){
@@ -29,7 +29,7 @@ final class McpController extends Controller {
             DB::transaction(function()use($org,$id,$connection,$tools){
                 $current=McpConnection::where('organization_id',$org)->lockForUpdate()->findOrFail($id);
                 if($current->getRawOriginal('credential')!==$connection->getRawOriginal('credential')){throw new \RuntimeException('Connection changed.');}
-                $current->update(['tools'=>$tools,'discovered_at'=>now()]);
+                $current->update(['tools'=>$tools,'discovered_at'=>now(),'allowed_tools'=>null]);
             });
         }catch(\Throwable){return back()->with('status','Discovery failed. Check server compatibility and credentials.');}
         return back()->with('status','Tool discovery completed. No tools executed.');
