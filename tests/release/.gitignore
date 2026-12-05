@@ -1,0 +1,5 @@
+node_modules/
+fixture.json
+report/
+artifacts/
+results.xml
