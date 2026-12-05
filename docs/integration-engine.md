@@ -54,3 +54,6 @@ Laravel signed email verification and password broker reset links, generic reset
 
 ## Shared portal design
 Local CSS/JS assets, role-aware responsive sidebar, mobile disclosure navigation, keyboard focus styles, light/dark preference stored locally, unified AI settings and real dashboard metrics. Project totals respect explicit project access; event counts require analytics permission; alert counts are owner-only. No external CDN, analytics scripts or AI calls. Browser visual and accessibility testing remain pending.
+
+## Project lifecycle
+Owner/admin edit active projects, archive/restore without deleting tasks, update task title/description/assignee/priority/due date. Archived projects are readable but project membership, tasks, comments and integration mapping cannot be modified until restored. Explicit project members except viewers can comment (200 comments per task, 2000 characters each). Owners alone link same-organization polling connections; mapping grants no credentials or event access and does not automatically route events. Connection deletion cascades mappings. No automatic deadline reminders, comment editing/deletion, webhook mapping or project-level event analytics yet.

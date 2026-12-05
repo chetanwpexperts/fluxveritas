@@ -33,6 +33,11 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'create'])->name('projects.create');
         Route::post('/teams',[\App\Http\Controllers\ProjectWorkspaceController::class,'team'])->name('projects.team');
         Route::post('/teams/{id}/members',[\App\Http\Controllers\ProjectWorkspaceController::class,'teamMember'])->whereNumber('id')->name('projects.team.member');
+        Route::post('/{id}/update',[\App\Http\Controllers\ProjectLifecycleController::class,'update'])->whereNumber('id')->name('projects.update');
+        Route::post('/{id}/archive',[\App\Http\Controllers\ProjectLifecycleController::class,'archive'])->whereNumber('id')->name('projects.archive');
+        Route::post('/{id}/integrations',[\App\Http\Controllers\ProjectLifecycleController::class,'integration'])->whereNumber('id')->name('projects.integration');
+        Route::post('/{id}/tasks/{taskId}/update',[\App\Http\Controllers\ProjectLifecycleController::class,'task'])->whereNumber('id')->whereNumber('taskId')->name('projects.task.update');
+        Route::post('/{id}/tasks/{taskId}/comments',[\App\Http\Controllers\ProjectLifecycleController::class,'comment'])->whereNumber('id')->whereNumber('taskId')->name('projects.task.comment');
         Route::get('/{id}',[\App\Http\Controllers\ProjectWorkspaceController::class,'show'])->whereNumber('id')->name('projects.show');
         Route::post('/{id}/members',[\App\Http\Controllers\ProjectWorkspaceController::class,'member'])->whereNumber('id')->name('projects.member');
         Route::post('/{id}/tasks',[\App\Http\Controllers\ProjectWorkspaceController::class,'task'])->whereNumber('id')->name('projects.task');
