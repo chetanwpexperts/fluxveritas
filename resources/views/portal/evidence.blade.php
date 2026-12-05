@@ -10,6 +10,9 @@
 <h3>Supporting evidence</h3><p class="muted">Source: {{ $finding['source'] }} · Up to 10 supporting records or aggregate comparisons.</p>
 @foreach($finding['records'] as $record)<p><a href="{{ $record['url'] }}">{{ $record['label'] }}</a> · {{ $record['reference'] }}<br><small>{{ $record['detail'] }}</small></p>@endforeach
 <h3>Recommended next step</h3><p>{{ $finding['recommendation'] }}</p>
+@if(auth()->user()->role==='owner')<details><summary>Record a business decision</summary><form method="post" action="{{ route('memory.create') }}">@csrf
+<input type="hidden" name="finding_key" value="{{ $finding['key'] }}">
+<label>Decision title<input name="title" required maxlength="150"></label><label>Rationale<textarea name="rationale" required maxlength="4000"></textarea></label><label>Intended outcome<textarea name="intended_outcome" required maxlength="2000"></textarea></label><label>Review date (optional)<input type="date" name="review_due_date"></label><p class="muted">The server captures a fresh observation when saving. No action executes. Do not enter passwords or API keys.</p><button>Record decision</button></form></details>@endif
 </section>
 @empty
 <section class="panel"><h2>No matching findings in accessible records</h2><p>This does not establish that the business is healthy. Missing data, unconnected tools and conditions outside these checks may hide problems.</p></section>

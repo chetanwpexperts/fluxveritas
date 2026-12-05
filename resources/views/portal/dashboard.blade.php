@@ -12,6 +12,7 @@
 @php
 $user=auth()->user();$owner=$user->role==='owner';
 $modules=[
+['Business memory','▤','Record decisions and review historical evidence.','memory.index',$owner],
 ['Evidence center','◎','Inspect supporting records and evidence-backed review guidance.','evidence.index',true],
 ['Business assistant','✧','Ask supported questions about your workspace without AI.','assistant.index',true],
 ['Projects & teams','▤','Manage shared projects and assigned tasks.','projects.index',true],
