@@ -1,7 +1,7 @@
 @extends('portal.layout')
 @section('title','Business goal')
 @section('content')
-<p><a href="{{ route('goals.index') }}">Back to business goals</a></p>
+<p><a href="{{ route('goals.index') }}">Back to business goals</a> @if($goal->status==='active') · <a href="{{ route('simulation.show',$goal->id) }}">Simulate decision impact</a>@endif</p>
 <section class="panel hero"><p class="eyebrow">{{ $goal->status }}</p><h1>{{ $goal->title }}</h1><p>{{ $metric['label'] }} · Target {{ $goal->direction==='at_most'?'≤':'≥' }} {{ $goal->target }} · Due {{ $goal->due_date->toDateString() }} UTC</p><p>{{ $metric['method'] }}</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($goal->status==='active')<form method="post" action="{{ route('goals.observe',$goal->id) }}">@csrf<button>Record current observation</button></form><p class="muted">At least one minute between observations. No scheduled sampling.</p>@endif</section>
