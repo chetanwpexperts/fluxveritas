@@ -28,12 +28,13 @@ final class ToolConnectionController extends Controller {
             abort_unless(preg_match('~\\A[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\\z~D',$resource)&&!in_array(explode('/',$resource)[1],['.','..'],true),422);
             $resource=strtolower($resource);
         } else { abort_unless(preg_match('/\\A[1-9][0-9]{0,17}\\z/',$resource),422); }
-        DB::transaction(function()use($org,$driver,$resource,$data){
+        $connection=DB::transaction(function()use($org,$driver,$resource,$data){
             ResourceLimits::lock($org);
             $identity=['organization_id'=>$org,'driver'=>$driver,'resource'=>$resource];
             ResourceLimits::connection('tool_connections','connections',$identity);
-            ToolConnection::updateOrCreate($identity,['credential'=>$data['credential'],'last_synced_at'=>null]);
+            return ToolConnection::updateOrCreate($identity,['credential'=>$data['credential'],'last_synced_at'=>null,'auto_sync'=>false,'next_sync_at'=>null]);
         });
+        if($request->boolean('guided')){return redirect()->route('tools.detail',$connection->id)->with('status','Connection saved. Queue a verification sync.');}
         return back()->with('status','Connection saved. Run a sync to verify access.');
     }
     public function sync(Request $request,int $id,SyncDispatcher $dispatcher) {

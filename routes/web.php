@@ -86,6 +86,8 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
     Route::get('/marketplace',[\App\Http\Controllers\MarketplaceController::class,'index'])->middleware('throttle:60,1')->name('marketplace.index');
     Route::middleware('throttle:10,1')->prefix('integrations')->group(function () {
         Route::get('/', [\App\Http\Controllers\ToolConnectionController::class,'index'])->name('tools.index');
+        Route::get('/setup/{driver}',[\App\Http\Controllers\ConnectorSetupController::class,'setup'])->name('tools.setup');
+        Route::get('/{id}',[\App\Http\Controllers\ConnectorSetupController::class,'show'])->whereNumber('id')->name('tools.detail');
         Route::post('/rest', [\App\Http\Controllers\RestConnectionController::class,'save'])->name('tools.rest.save');
         Route::post('/', [\App\Http\Controllers\ToolConnectionController::class,'save'])->name('tools.save');
         Route::post('/{id}/sync', [\App\Http\Controllers\ToolConnectionController::class,'sync'])->whereNumber('id')->name('tools.sync');
