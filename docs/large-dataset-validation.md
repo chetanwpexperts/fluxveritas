@@ -1,0 +1,9 @@
+# Large dataset validation
+
+Run the dedicated GitHub Actions workflow on disposable MySQL 8.4 and PostgreSQL 17 databases named fluxveritas_benchmark. The CLI harness refuses non-CI, non-testing, alternate database URLs, other hosts or databases, and nonempty workspaces. No staging or production execution. Synthetic credentials only; outgoing Laravel HTTP requests are prohibited.
+
+Fixture: three organizations, 20 users, ten projects, 200 tasks (100 overdue), 5000 polling and 5000 webhook events across 14 completed UTC days, 15 goals and 900 daily observations, 50 decisions (30 reviewed), 20 entities, 15 explicitly paired kind mismatches. Bulk fixture inserts are not tests of ingestion or creation limits.
+
+Each engine is warmed once, then measured ten times in-process. Results include mean, nearest-rank p95 (maximum for ten samples), SQL query count/time, incremental PHP allocation peak and estimated sequential operations per second (reciprocal mean). These are engine timings, not HTTP latency, RSS, sustainable throughput or concurrent users. No SQL bindings or credentials in reports. Initial intentionally generous regression ceilings: 2 seconds p95, 64 MiB incremental PHP allocation, per-engine query budgets from the bounded query structure. Exact numeric and tenant isolation checks must pass. The largest tenant has four projects, 80 tasks, 4000 events, five goals and ten entities. Report is JSON plus GitHub job summary; artifacts retained seven days. Existing browser, backend, webhook race and restore tests remain unchanged.
+
+Future separate work: controlled authenticated HTTP workload, realistic mixed traffic and rate-limit behavior, worker/scheduler operations, OS resource sampling, larger per-tenant volume, ZAP/Lighthouse. Do not infer capacity for 1000 users from this benchmark or run stress tests on a shared production host.
