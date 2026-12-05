@@ -620,7 +620,7 @@
                 <li><a href="#php">Built in PHP</a></li>
                 <li><a href="#pricing">Pricing</a></li>
             </ul>
-            <a href="#early-access" class="btn btn-primary">Get Early Access</a>
+            <a href="{{ route('login') }}" class="btn btn-outline">Sign in</a><a href="{{ route('register') }}" class="btn btn-primary">Get Early Access</a>
         </div>
     </nav>
 
@@ -641,7 +641,7 @@
                 with proof. Your job is safe. Your work speaks.
             </p>
             <div class="hero-cta">
-                <a href="#early-access" class="btn btn-primary">Start Free Trial</a>
+                <a href="{{ route('register') }}" class="btn btn-primary">Start Free Trial</a>
                 <a href="#how-it-works" class="btn btn-outline">See How It Works</a>
             </div>
             <div class="hero-stats">
@@ -853,7 +853,7 @@
             <h2>Ready for Truth?</h2>
             <p>Join 50+ teams already using FluxVeritas to build fairer workplaces. No credit card required.</p>
             <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 2rem;">
-                <a href="#" class="btn btn-primary">Get Early Access — Free</a>
+                <a href="{{ route('register') }}" class="btn btn-primary">Get Early Access — Free</a>
                 <a href="#" class="btn btn-outline">Schedule Demo</a>
             </div>
         </div>
