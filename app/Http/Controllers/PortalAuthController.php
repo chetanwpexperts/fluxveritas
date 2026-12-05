@@ -15,7 +15,7 @@ class PortalAuthController extends Controller
             'organization' => ['required','string','max:150'],
             'name' => ['required','string','max:150'],
             'email' => ['required','email','max:255','unique:users,email'],
-            'password' => ['required','confirmed',Password::min(12)],
+            'password' => ['required','confirmed','max:72',Password::min(12)],
         ]);
         $user = DB::transaction(function () use ($data) {
             $org = Organization::create([
