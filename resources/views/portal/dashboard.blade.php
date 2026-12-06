@@ -23,9 +23,9 @@ $modules=[
 ['Integrations','◇','Connect repositories, webhooks and approved REST APIs.','tools.index',$owner],
 ['Business rules','⚑','Configure deterministic conditions and review internal alerts.','rules.index',$owner],
 ['Automation','⇄','Rule-triggered internal review workflows and approvals.','workflows.index',$owner],
-['FluxAI','✧','Generate optional aggregate summaries using your own API account.','ai.execution',$owner],
+['AI Summaries','✧','Generate optional aggregate summaries using your own API account.','ai.execution',$owner],
 ['AI settings','⚙','Configure customer-owned AI providers.','ai.index',$owner],
-['FluxMCP','⌘','Discover and explicitly authorize remote tools.','mcp.index',$owner],
+['MCP Integrations','⌘','Discover and explicitly authorize remote tools.','mcp.index',$owner],
 ['Members','♙','Organization invitations and account access.','members.index',\App\Portal\Permissions::allows($user,'members.manage')],
 ['Account security','◈','Email verification and session management.','account.security',true]
 ];

@@ -1,8 +1,8 @@
 @extends('portal.layout')
-@section('title','FluxMCP')
+@section('title','MCP Integrations')
 @section('content')
 <p><a href="{{ route('dashboard') }}">Back to workspace</a></p>
-<section class="panel"><h1>FluxMCP</h1><p><a href="{{ route('mcp.execution') }}">Controlled tool execution</a></p><p>Discover tools on approved remote MCP servers using your own bearer credential. JSON Streamable HTTP protocol 2025-06-18 only; no AI calls, OAuth or SSE response handling.</p>
+<section class="panel"><h1>MCP Integrations</h1><p><a href="{{ route('mcp.execution') }}">Controlled tool execution</a></p><p>Discover tools on approved remote MCP servers using your own bearer credential. JSON Streamable HTTP protocol 2025-06-18 only; no AI calls, OAuth or SSE response handling.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<p role="alert">Check endpoint and credential.</p>@endif
 <form method="post" action="{{ route('mcp.save') }}">@csrf

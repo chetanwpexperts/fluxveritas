@@ -1,7 +1,7 @@
 @extends('portal.layout')
 @section('title','AI settings')
 @section('content')
-<p><a href="{{ route('ai.execution') }}">FluxAI summaries and usage limits</a></p><h1>AI settings</h1><p>Bring your own provider API credentials. AI is optional and usage is billed by your provider. Consumer chat subscriptions may not include API access.</p>
+<p><a href="{{ route('ai.execution') }}">AI Summaries summaries and usage limits</a></p><h1>AI settings</h1><p>Bring your own provider API credentials. AI is optional and usage is billed by your provider. Consumer chat subscriptions may not include API access.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<p role="alert">Check the provider, model and credential fields.</p>@endif
 @foreach($providers as $id => $provider)
