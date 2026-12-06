@@ -1,0 +1,6 @@
+# Existing tests — initial inventory and gaps
+See module-inventory.md for all paths. Existing workflows cover portal tests/dependency audit, database compatibility, frontend, load, backup, release and security by name. Only portal-tests.yml content inspected: PHP 8.4 with SQLite extension, Composer install, key generation, php artisan test; separate composer audit --locked. Production reported PHP 8.5.4/MySQL; verify relevant matrix rather than assume parity.
+
+Read test declarations: DecisionEngineTest covers goal prioritization/scope and bounded entity batch/unknown; PortalHardeningTest covers headers/cache, production checks and host guard; PublicFormChallengeTest covers required challenge, wrong answer consumption/purpose, expiry/honeypot, replay, fast submission and PNG/case validation. These are existing tests, not claimed passes.
+
+Gap candidates (not confirmed absent until full test-body audit): cross-module goal-to-outcome lifecycle, independent expected-value oracle, mutation score, property/state-model generation, combinatorial coverage, external action revocation races, prediction calibration, data provenance, long-running recovery, accessibility and AI adversarial cases. Review existing release, security and performance scripts before duplication. Report requirement-to-test mapping and untested cases, not a fabricated coverage percentage.

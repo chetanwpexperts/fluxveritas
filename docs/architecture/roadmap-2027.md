@@ -1,0 +1,6 @@
+# 2027 roadmap — planning baseline
+83 proposed PRs, not a commitment to dates or numbering. 9 architecture, 15 QA, 6 truth/context/graph, 5 identity/governance, 5 firewall/trust, 4 interoperability, 8 business brain, 7 predictions/twin, 8 autonomy/learning, 4 financial intelligence, 4 time machine/memory, 4 compliance, 4 release validation.
+
+Reuse evidence, entities/conflicts, decisions/goals, memory/reviews, manual simulation, workflow approval, MCP allowlisting and aggregate AI summaries as verified in current-state.md. Extend rather than rebuild. General autonomous reasoning, universal agent identity, calibrated forecasts, full digital twin and continuous compliance are not established by the sampled source. Validate each with independently measured outcomes. Prioritize trust and data reliability before autonomy. Future-ready design is a requirement, not proof of market uniqueness or regulatory certification.
+
+Release milestones: architecture/QA foundation; evidence and trust vertical slice; governed agent integrations; validated reasoning/prediction; controlled operations; commercial release. Every milestone requires security, isolation, reliability, accessibility and performance evidence. The aggressive implementation sprint does not substitute for real-world validation.
