@@ -11,7 +11,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(\App\Modules\Simulation\Contracts\ScenarioComparison::class, \App\Modules\Simulation\Application\CompareScenarios::class);
     }
 
     /**
