@@ -1,0 +1,9 @@
+# Engineering rules (proposed, pending review)
+- Modular monolith; domain logic independent of Laravel, HTTP, Blade, Eloquent and AI SDKs. Application ports/DTOs, infrastructure adapters, thin presentation. No new circular module dependencies or cross-module writes. Existing exceptions inventoried with owner and removal milestone, never silently ignored.
+- Tenant and actor context explicit in contracts, deny by default; verify resource ownership, least privilege, approval and revocation at execution. No production credentials or data in QA.
+- Version events/contracts; preserve transaction semantics, idempotency, lock ordering, and compatibility. Durable outbox only when justified; bounded retries and unknown external outcomes require reconciliation, not blind retry.
+- Deterministic calculations, money in integer minor units with currency, UTC event times, provenance and freshness. Distinguish observed facts, assumptions, forecasts and causal claims; abstain when evidence inadequate.
+- Advanced capabilities require independent scenario oracles, not self-scoring AI. No fake intelligence, placeholder workflows, invented results, weakened tests or unmeasured scalability claims.
+- Fresh premium UI: reusable accessible design tokens/components, responsive layouts, keyboard navigation, reduced motion, real loading/error/empty states, meaningful visualizations; performance budgets and visual regression. Avoid cosmetic churn and generic dashboards.
+- Provider independence, explicit data consent and minimization, cost/time/CPU/RAM caps, auditable governance and emergency stop. No separate permanent process per logical agent.
+- PR gate: focused changes, architecture check, applicable regression and scenario tests, no new critical defects; report blocked/not-tested/inconclusive explicitly. Human merge and deployment approval.
