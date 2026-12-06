@@ -13,6 +13,7 @@ import base64
 import socket
 import shutil
 from contextlib import contextmanager
+from discovery import discover
 
 class Status(str, Enum):
     PASS = "PASS"
@@ -80,7 +81,7 @@ def require_isolated_checkout(root):
         raise RuntimeError("Refuse cached application configuration")
 
 @contextmanager
-def isolated_app(root):
+def isolated_app(root, *, inventory=None):
     require_isolated_checkout(root)
     with tempfile.TemporaryDirectory(prefix="outraq-qa-") as tmp:
         db = Path(tmp) / "qa.sqlite"
@@ -101,6 +102,8 @@ def isolated_app(root):
             raise RuntimeError("PHP unavailable")
         subprocess.run([php, "artisan", "migrate", "--force"], cwd=root, env=env,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
+        if inventory is not None:
+            inventory.update(discover(root, php, env, db, SCENARIOS))
         server = subprocess.Popen([php, "-S", f"127.0.0.1:{port}", "-t", "public", "public/index.php"],
                                   cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
@@ -128,8 +131,9 @@ def isolated_app(root):
 def main():
     root = Path(__file__).resolve().parents[2]
     results = []
+    inventory = {"status": "BLOCKED"}
     try:
-        with isolated_app(root) as (port, base):
+        with isolated_app(root, inventory=inventory) as (port, base):
             for scenario in SCENARIOS:
                 results.append(evaluate(scenario, port, base))
     except (RuntimeError, OSError, KeyError, subprocess.SubprocessError, ValueError):
@@ -139,8 +143,9 @@ def main():
     report = {"schema_version": 1, "commit": os.environ.get("GITHUB_SHA", "unknown"),
               "environment": "disposable-ci-sqlite", "results": results,
               "counts": {status.value: sum(r["status"] == status.value for r in results) for status in Status}}
+    report["inventory"] = inventory
     print(json.dumps(report, indent=2))
-    return 0 if len(results) == len(SCENARIOS) and all(r["status"] == Status.PASS.value for r in results) else 1
+    return 0 if inventory["status"] == "DISCOVERED" and len(results) == len(SCENARIOS) and all(r["status"] == Status.PASS.value for r in results) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
