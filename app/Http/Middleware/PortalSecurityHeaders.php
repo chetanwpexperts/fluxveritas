@@ -11,7 +11,7 @@ final class PortalSecurityHeaders {
         $response->headers->set('X-Frame-Options','DENY');
         $response->headers->set('Referrer-Policy','no-referrer');
         $response->headers->set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
-        if($request->user()||$request->is('login','register','join','forgot-password','reset-password/*','email/*')){
+        if($request->user()||$request->is('form-challenge','login','register','join','forgot-password','reset-password/*','email/*')){
             $response->headers->set('Cache-Control','private, no-store');
         }
         if(!$request->is('api/*','up')){

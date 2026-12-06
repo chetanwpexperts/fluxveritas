@@ -8,6 +8,7 @@ use App\Models\Organization;
 
 Route::get('/', fn () => view('landing.index'));
 Route::middleware('guest')->group(function () {
+    Route::get('/form-challenge',[\App\Http\Controllers\FormChallengeController::class,'refresh'])->middleware('throttle:60,1,challenge-pages:')->name('form.challenge');
     Route::view('/forgot-password','portal.password-forgot')->middleware('throttle:60,1,challenge-pages:')->name('password.request');
     Route::post('/forgot-password',[\App\Http\Controllers\AccountSecurityController::class,'forgot'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':forgot'])->name('password.email');
     Route::get('/reset-password/{token}',[\App\Http\Controllers\AccountSecurityController::class,'resetForm'])->middleware('throttle:60,1,challenge-pages:')->name('password.reset');
