@@ -1,0 +1,146 @@
+"""Independent, standard-library QA executor. Never accepts an external target."""
+from dataclasses import dataclass
+from enum import Enum
+import http.client
+import json
+import time
+from pathlib import Path
+import subprocess
+import tempfile
+import os
+import secrets
+import base64
+import socket
+import shutil
+from contextlib import contextmanager
+
+class Status(str, Enum):
+    PASS = "PASS"
+    FAIL = "FAIL"
+    BLOCKED = "BLOCKED"
+    NOT_TESTED = "NOT_TESTED"
+    INCONCLUSIVE = "INCONCLUSIVE"
+
+@dataclass(frozen=True)
+class Scenario:
+    id: str
+    path: str
+    expected_status: int
+    expected_location: str | None = None
+
+SCENARIOS = (
+    Scenario("HTTP-001", "/up", 200),
+    Scenario("AUTH-001", "/login", 200),
+    Scenario("AUTH-002", "/register", 200),
+    Scenario("AUTH-003", "/forgot-password", 200),
+    Scenario("AUTH-004", "/dashboard", 302, "/login"),
+    Scenario("AUTH-005", "/account/security", 302, "/login"),
+    Scenario("AUTH-006", "/email/verify", 302, "/login"),
+    Scenario("HTTP-002", "/qa-nonexistent-route", 404),
+)
+MAX_RESPONSE = 2 * 1024 * 1024
+
+def request(port, path):
+    if not path.startswith("/") or path.startswith("//") or any(c in path for c in "\r\n"):
+        raise ValueError("Invalid local request path")
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        conn.request("GET", path)
+        response = conn.getresponse()
+        body = response.read(MAX_RESPONSE + 1)
+        if len(body) > MAX_RESPONSE:
+            raise ValueError("Response exceeds QA budget")
+        # Never retain bodies, cookies, headers or raw URLs in evidence.
+        return response.status, response.getheader("Location")
+    finally:
+        conn.close()
+
+def evaluate(scenario, port, base_url):
+    start = time.monotonic()
+    result = {"id": scenario.id, "expected_status": scenario.expected_status}
+    try:
+        status, location = request(port, scenario.path)
+        location_ok = scenario.expected_location is None or location in (
+            scenario.expected_location, base_url + scenario.expected_location)
+        result.update(status=Status.PASS.value if status == scenario.expected_status and location_ok
+                      else Status.FAIL.value, actual_status=status, redirect_matches=location_ok)
+    except (OSError, http.client.HTTPException, ValueError):
+        result.update(status=Status.BLOCKED.value, reason="local_request_failed")
+    result["elapsed_ms"] = round((time.monotonic() - start) * 1000)
+    return result
+
+def require_isolated_checkout(root):
+    if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("OUTRAQ_QA_DISPOSABLE") != "1":
+        raise RuntimeError("Integration runner requires the disposable CI job")
+    if root != Path(os.environ["GITHUB_WORKSPACE"]).resolve():
+        raise RuntimeError("Unexpected checkout")
+    if any(root.glob(".env*")) and any(p.name != ".env.example" for p in root.glob(".env*")):
+        raise RuntimeError("Refuse checkout containing environment files")
+    if (root / "bootstrap/cache/config.php").exists():
+        raise RuntimeError("Refuse cached application configuration")
+
+@contextmanager
+def isolated_app(root):
+    require_isolated_checkout(root)
+    with tempfile.TemporaryDirectory(prefix="outraq-qa-") as tmp:
+        db = Path(tmp) / "qa.sqlite"
+        db.touch(mode=0o600)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        base_url = f"http://127.0.0.1:{port}"
+        env = {"PATH": os.environ["PATH"], "HOME": tmp, "APP_ENV": "testing",
+               "APP_DEBUG": "false", "APP_KEY": "base64:" + base64.b64encode(secrets.token_bytes(32)).decode(),
+               "APP_URL": base_url, "DB_CONNECTION": "sqlite", "DB_DATABASE": str(db),
+               "DB_URL": "", "CACHE_STORE": "database", "SESSION_DRIVER": "database",
+               "SESSION_SECURE_COOKIE": "false", "MAIL_MAILER": "array",
+               "QUEUE_CONNECTION": "sync", "BCRYPT_ROUNDS": "4", "PORTAL_REQUIRE_VERIFIED_EMAIL": "true",
+               "LOG_CHANNEL": "stderr"}
+        php = shutil.which("php", path=env["PATH"])
+        if not php:
+            raise RuntimeError("PHP unavailable")
+        subprocess.run([php, "artisan", "migrate", "--force"], cwd=root, env=env,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
+        server = subprocess.Popen([php, "-S", f"127.0.0.1:{port}", "-t", "public", "public/index.php"],
+                                  cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                if server.poll() is not None:
+                    raise RuntimeError("Local server exited")
+                try:
+                    if request(port, "/up")[0] == 200:
+                        break
+                except (OSError, http.client.HTTPException):
+                    pass
+                time.sleep(.25)
+            else:
+                raise RuntimeError("Local server not ready")
+            yield port, base_url
+        finally:
+            server.terminate()
+            try:
+                server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
+
+def main():
+    root = Path(__file__).resolve().parents[2]
+    results = []
+    try:
+        with isolated_app(root) as (port, base):
+            for scenario in SCENARIOS:
+                results.append(evaluate(scenario, port, base))
+    except (RuntimeError, OSError, KeyError, subprocess.SubprocessError, ValueError):
+        completed = {r["id"] for r in results}
+        results.extend({"id": s.id, "status": Status.BLOCKED.value, "reason": "isolated_environment_unavailable"}
+                       for s in SCENARIOS if s.id not in completed)
+    report = {"schema_version": 1, "commit": os.environ.get("GITHUB_SHA", "unknown"),
+              "environment": "disposable-ci-sqlite", "results": results,
+              "counts": {status.value: sum(r["status"] == status.value for r in results) for status in Status}}
+    print(json.dumps(report, indent=2))
+    return 0 if len(results) == len(SCENARIOS) and all(r["status"] == Status.PASS.value for r in results) else 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())
