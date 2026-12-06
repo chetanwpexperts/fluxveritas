@@ -46,3 +46,10 @@ Artisan::command('portal:assign-plan {organization} {plan} {--apply}', function 
     \App\Portal\PlanCatalog::assign($org,$plan);
     $this->info('Plan assigned. No payment collected.');return 0;
 })->purpose('Preview or assign workspace pilot access as deployment operator');
+
+Artisan::command('outraq:events:tick', function (\App\Modules\Events\Infrastructure\EventDeliveryProcessor $processor) {
+    $result=$processor->tick();
+    $this->info(json_encode($result,JSON_THROW_ON_ERROR));
+    return $result['failed']>0?1:0;
+})->purpose('Process bounded local business event deliveries');
+\Illuminate\Support\Facades\Schedule::command('outraq:events:tick')->everyMinute()->withoutOverlapping(5);

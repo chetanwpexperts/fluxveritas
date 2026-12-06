@@ -1,0 +1,7 @@
+# Local durable event delivery
+
+The receipt.v1 consumer is a real minimal local delivery proof, not business automation. Each recorded event has one durable delivery row per consumer and an idempotent receipt. Discovery uses missing-delivery queries rather than a maximum-ID cursor, preventing loss of events committed out of sequence. Row locking, unique constraints and nested transactions protect local effects and completion; failed local effects roll back before retry state commits. Three attempts, 30/60-second delays, terminal failed status and fixed redacted error codes. A tick discovers and processes at most 100 rows each, default 50. No permanent new worker.
+
+Run php artisan outraq:events:tick manually or enable the existing scheduler entry. This is local transactional delivery only, not exactly-once external execution. Consumers must not call external systems, independently commit, or perform nontransactional side effects. Process death or database failure rolls back the transaction and leaves pending work; unhandled engine errors may interrupt a tick and require investigation. Terminal failures are retained for operator inspection. No automatic dead-letter replay or pruning in this increment. Global oldest-first scheduling is not guaranteed fair under sustained tenant bursts; retention, fairness, observability and resource limits are outstanding. Existing synchronous rule/workflow paths unchanged.
+
+Apply both event migrations before enabling new code. CI must verify SQLite/MySQL/PostgreSQL. No production deployment in this PR.
