@@ -43,7 +43,7 @@ final class DependencyGraph
                 $visit($node);
             }
         }
-        sort($cycles);
+        usort($cycles, static fn (array $a, array $b): int => strcmp($a[0], $b[0]));
         return $cycles;
     }
 }
