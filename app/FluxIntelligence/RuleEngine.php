@@ -2,9 +2,11 @@
 namespace App\FluxIntelligence;
 use App\Models\BusinessRule;
 use App\Models\BusinessAlert;
+use App\Modules\Events\Contracts\BusinessEvent;
+use App\Modules\Events\Contracts\BusinessEventRecorder;
 use Illuminate\Support\Facades\DB;
 final class RuleEngine {
-    public function __construct(private EventFeed $feed){}
+    public function __construct(private EventFeed $feed, private BusinessEventRecorder $events){}
     public function evaluate(int $organizationId,int $ruleId,bool $scheduled=false): bool {
         return DB::transaction(function() use($organizationId,$ruleId,$scheduled){
             $rule=BusinessRule::where('organization_id',$organizationId)->lockForUpdate()->findOrFail($ruleId);
@@ -31,6 +33,7 @@ final class RuleEngine {
             if($created){
                 $alert=BusinessAlert::create(['business_rule_id'=>$rule->id,'observed_count'=>$count,'window_start'=>$start,'window_end'=>$end]);
                 app(\App\FluxAutomation\WorkflowEngine::class)->trigger($rule,$alert);
+                $this->events->record(new BusinessEvent($organizationId,BusinessEvent::RULE_ALERT_CREATED,(int)$alert->id,\DateTimeImmutable::createFromInterface($end)));
             }
             $rule->update(['last_matched'=>$matched,'last_evaluated_at'=>$end,'next_evaluation_at'=>$end->copy()->addMinutes(15)]);
             return $created;

@@ -1,0 +1,7 @@
+# Business event infrastructure
+
+The Events module introduces a minimal versioned envelope and transactional recorder. The first producer is RuleEngine's actual transition into a matching condition: alert creation, existing synchronous workflow trigger, event insert and rule state update commit together. No workflow execution semantics change. An additive business_events table stores only tenant, type, subject identifier, schema version and UTC second-resolution time. No arbitrary payload, credentials or free text. The source tenant is checked against the rule and alert. Duplicate identity is protected by a database unique constraint and reread; contradictory occurrence time fails the transaction.
+
+This is an internal append-oriented event journal, not yet a delivery queue, tamper-proof audit log, or complete historical record. No consumers, scheduled jobs, external calls, historical backfill or public API in this increment. Organization deletion cascades; source identifiers are historical references. Existing production records remain untouched. Retention and quota strategy, consumer checkpoints, bounded retries and failure handling are next; do not treat this as unlimited storage. Rollout requires applying the additive migration before activating the new code and a verified backup; do not drop the table during rollback if history is needed.
+
+CI must validate SQLite, MySQL and PostgreSQL, transition deduplication, rollback and tenant source rejection. Existing alert/workflow tests remain unchanged.
