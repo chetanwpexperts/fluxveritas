@@ -18,7 +18,7 @@ class PortalAuthTest extends TestCase
     }
     public function test_registration_creates_own_workspace_and_ignores_supplied_role(): void
     {
-        $this->post('/register',['organization'=>'Example','name'=>'Owner','email'=>'owner@example.com','password'=>'secure-password-123','password_confirmation'=>'secure-password-123','role'=>'admin','organization_id'=>999])->assertRedirect('/dashboard');
+        $this->post('/register',$this->challenge('/register')+['organization'=>'Example','name'=>'Owner','email'=>'owner@example.com','password'=>'secure-password-123','password_confirmation'=>'secure-password-123','role'=>'admin','organization_id'=>999])->assertRedirect('/dashboard');
         $user=User::where('email','owner@example.com')->firstOrFail();
         $this->assertSame('owner',$user->role);
         $this->assertNotEquals(999,$user->organization_id);

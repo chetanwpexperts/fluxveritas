@@ -22,7 +22,7 @@ class MembershipTest extends TestCase {
         $this->actingAs($b)->post('/members/invitations/'.$invite->id.'/revoke')->assertNotFound();
         Auth::logout();
         $payload=['token'=>$token,'name'=>'New admin','password'=>'secure-password-123','password_confirmation'=>'secure-password-123','role'=>'owner','organization_id'=>$b->organization_id];
-        $this->post('/join',$payload)->assertRedirect(route('dashboard'));
+        $this->post('/join',$this->challenge('/join')+$payload)->assertRedirect(route('dashboard'));
         $member=User::where('email','new@example.com')->firstOrFail();
         $this->assertSame('admin',$member->role);$this->assertEquals($a->organization_id,$member->organization_id);
         $this->actingAs($member)->get('/members')->assertOk();
@@ -34,7 +34,7 @@ class MembershipTest extends TestCase {
         $this->actingAs($a)->post('/members/'.$member->id.'/update',['role'=>'viewer','active'=>0])->assertRedirect();
         $this->actingAs($member->fresh())->get('/dashboard')->assertForbidden();
         Auth::logout();
-        $this->post('/join',$payload)->assertUnprocessable();
+        $this->post('/join',$this->challenge('/join')+$payload)->assertUnprocessable();
         $this->assertDatabaseCount('membership_audits',3);
     }
 }

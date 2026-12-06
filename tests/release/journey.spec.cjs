@@ -5,6 +5,13 @@ async function login(page,email){
   await page.goto('/login');
   await page.getByLabel('Email',{exact:true}).fill(email);
   await page.getByLabel('Password',{exact:true}).fill(password);
+  await page.getByRole('button',{name:'Use accessible question'}).click();
+  await page.locator('[data-challenge-question]').waitFor({state:'visible'});
+  const question=await page.locator('[data-challenge-question]').innerText();
+  const operands=question.match(/What is (\d+) \+ (\d+)\?/);
+  if(!operands)throw Error('Missing security question');
+  await page.locator('[name="challenge_answer"]').fill(String(Number(operands[1])+Number(operands[2])));
+  await page.waitForTimeout(3000);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }

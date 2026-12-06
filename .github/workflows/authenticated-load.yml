@@ -58,7 +58,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql, pdo_pgsql, mbstring
+          extensions: pdo_mysql, pdo_pgsql, mbstring, gd
           coverage: none
       - run: composer install --no-interaction --prefer-dist
       - name: Migrate isolated CI database
@@ -68,7 +68,7 @@ jobs:
           php artisan migrate --force
       - name: Install k6
         run: |
-          curl -fsSL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz -o /tmp/k6.tgz
+          curl --retry 3 --retry-all-errors -fsSL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz -o /tmp/k6.tgz
           tar -xzf /tmp/k6.tgz -C /tmp
           sudo install -m 0755 /tmp/k6-v1.4.2-linux-amd64/k6 /usr/local/bin/k6
           k6 version

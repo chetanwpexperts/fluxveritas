@@ -20,5 +20,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
             return \App\Http\Middleware\PortalSecurityHeaders::apply(request(), $response);
         });
-        $exceptions->dontFlash(['title','rationale','intended_outcome','notes','credential', 'password', 'password_confirmation', 'current_password', 'arguments', 'sample', 'question', 'token', 'resource', 'endpoint', 'secret', 'api_key']);
+        $exceptions->dontFlash(['challenge_id','challenge_answer','website_url','title','rationale','intended_outcome','notes','credential', 'password', 'password_confirmation', 'current_password', 'arguments', 'sample', 'question', 'token', 'resource', 'endpoint', 'secret', 'api_key']);
     })->create();
