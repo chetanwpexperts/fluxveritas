@@ -108,9 +108,9 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::delete('/{id}/links/{linkId}',[\App\Http\Controllers\EntityMappingController::class,'unlink'])->whereNumber('id')->whereNumber('linkId')->name('entities.unlink');
     });
     Route::middleware('throttle:20,1')->prefix('simulation')->group(function(){
-        Route::get('/',[\App\Http\Controllers\ImpactSimulatorController::class,'index'])->name('simulation.index');
-        Route::get('/{id}',[\App\Http\Controllers\ImpactSimulatorController::class,'show'])->whereNumber('id')->name('simulation.show');
-        Route::post('/{id}',[\App\Http\Controllers\ImpactSimulatorController::class,'compare'])->whereNumber('id')->name('simulation.compare');
+        Route::get('/',[\App\Modules\Simulation\Presentation\ImpactSimulatorController::class,'index'])->name('simulation.index');
+        Route::get('/{id}',[\App\Modules\Simulation\Presentation\ImpactSimulatorController::class,'show'])->whereNumber('id')->name('simulation.show');
+        Route::post('/{id}',[\App\Modules\Simulation\Presentation\ImpactSimulatorController::class,'compare'])->whereNumber('id')->name('simulation.compare');
     });
     Route::middleware('throttle:20,1')->prefix('goals')->group(function(){
         Route::get('/',[\App\Http\Controllers\BusinessGoalController::class,'index'])->name('goals.index');

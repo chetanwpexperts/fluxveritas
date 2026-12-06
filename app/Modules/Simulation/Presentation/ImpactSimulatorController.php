@@ -1,5 +1,6 @@
 <?php
-namespace App\Http\Controllers;
+namespace App\Modules\Simulation\Presentation;
+use App\Http\Controllers\Controller;
 use App\Portal\BusinessGoals;
 use App\Portal\ImpactSimulator;
 use Illuminate\Http\Request;

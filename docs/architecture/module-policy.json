@@ -41,7 +41,6 @@
     "app/Http/Controllers/EvidenceController.php": "Presentation",
     "app/Http/Controllers/ExecutiveCenterController.php": "Presentation",
     "app/Http/Controllers/FormChallengeController.php": "Presentation",
-    "app/Http/Controllers/ImpactSimulatorController.php": "Presentation",
     "app/Http/Controllers/IntelligenceController.php": "Presentation",
     "app/Http/Controllers/MappingPreviewController.php": "Presentation",
     "app/Http/Controllers/MarketplaceController.php": "Presentation",
