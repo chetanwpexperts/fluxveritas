@@ -33,14 +33,14 @@ class AccountSecurityTest extends TestCase {
     public function test_reset_is_single_use_and_revokes_database_sessions(): void{
         Notification::fake();$u=$this->owner();
         config(['session.driver'=>'database']);
-        $this->post('/forgot-password',['email'=>$u->email])->assertRedirect();
+        $this->post('/forgot-password',$this->challenge('/forgot-password')+['email'=>$u->email])->assertRedirect();
         Notification::assertSentTo($u,ResetPassword::class);
         $token=Password::createToken($u);
         \Illuminate\Support\Facades\DB::table('sessions')->insert(['id'=>'old-session','user_id'=>$u->id,'payload'=>'old','last_activity'=>now()->timestamp]);
         $payload=['email'=>$u->email,'token'=>$token,'password'=>'new-secure-password-123','password_confirmation'=>'new-secure-password-123'];
-        $this->post('/reset-password',$payload)->assertRedirect(route('login'));
+        $this->post('/reset-password',$this->challenge('/reset-password/'.$token)+$payload)->assertRedirect(route('login'));
         $this->assertTrue(Hash::check($payload['password'],$u->fresh()->password));
         $this->assertDatabaseMissing('sessions',['id'=>'old-session']);
-        $this->post('/reset-password',$payload)->assertSessionHasErrors('email');
+        $this->post('/reset-password',$this->challenge('/reset-password/'.$token)+$payload)->assertSessionHasErrors('email');
     }
 }

@@ -13,6 +13,14 @@ ROOT = Path(__file__).resolve().parent
 fixture = json.loads((ROOT / "http-fixture.json").read_text())
 password = os.environ["LOAD_TEST_PASSWORD"]
 
+def challenge(html):
+    ident = re.search(r'name="challenge_id" value="([a-f0-9]{48})"', html)
+    question = re.search(r'What is (\d+) \+ (\d+)\?', html)
+    if not ident or not question:
+        raise RuntimeError("Missing security challenge")
+    time.sleep(3)
+    return {"challenge_id": ident.group(1), "challenge_answer": str(int(question.group(1)) + int(question.group(2)))}
+
 def login(email):
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -21,7 +29,7 @@ def login(email):
     token = re.search(r'name="_token"\s+value="([^"]+)"', html)
     if not token:
         raise RuntimeError("No CSRF token")
-    body = urllib.parse.urlencode({"email": email, "password": password, "_token": token.group(1)}).encode()
+    body = urllib.parse.urlencode({"email": email, "password": password, "_token": token.group(1), **challenge(html)}).encode()
     with opener.open(BASE + "/login", data=body, timeout=20) as response:
         if response.status != 200 or response.geturl() != BASE + "/dashboard":
             raise RuntimeError("Authentication failed")

@@ -4,6 +4,7 @@ from http.cookies import SimpleCookie
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,12 +47,20 @@ def token(body):
 def session_cookie(jar):
     return next((c for c in jar if c.name == "outraqhq-security-session"), None)
 
+def challenge(html):
+    ident = re.search(r'name="challenge_id" value="([a-f0-9]{48})"', html)
+    question = re.search(r'What is (\d+) \+ (\d+)\?', html)
+    if not ident or not question:
+        raise RuntimeError("Missing security challenge")
+    time.sleep(3)
+    return {"challenge_id": ident.group(1), "challenge_answer": str(int(question.group(1)) + int(question.group(2)))}
+
 def login(email):
     op, jar = client()
     status, headers, body = request(op, "/login")
     assert status == 200
     before = session_cookie(jar).value
-    status, headers, body = request(op, "/login", {"email": email, "password": password, "_token": token(body)})
+    status, headers, body = request(op, "/login", {"email": email, "password": password, "_token": token(body), **challenge(body)})
     verify("Login succeeds: " + email, status == 302 and headers.get("Location") == BASE + "/dashboard")
     after = session_cookie(jar)
     verify("Session rotates at login: " + email, after is not None and before != after.value)

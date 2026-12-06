@@ -33,7 +33,12 @@ for(const device of ['mobile','desktop']){
         await page.goto(BASE+'/login');
         await page.getByLabel('Email',{exact:true}).fill('owner@release.example');
         await page.getByLabel('Password',{exact:true}).fill(process.env.RELEASE_TEST_PASSWORD);
-        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        const question=await page.locator('label').filter({has:page.locator('[name="challenge_answer"]')}).innerText();
+  const operands=question.match(/What is (\d+) \+ (\d+)\?/);
+  if(!operands)throw Error('Missing security question');
+  await page.locator('[name="challenge_answer"]').fill(String(Number(operands[1])+Number(operands[2])));
+  await page.waitForTimeout(3000);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
         await page.waitForURL(BASE+'/dashboard');
       }
       const response=await page.goto(BASE+item.path);
