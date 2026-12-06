@@ -2,6 +2,9 @@ name: Authenticated HTTP load
 on:
   pull_request:
   workflow_dispatch:
+concurrency:
+  group: authenticated-load-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -60,17 +63,33 @@ jobs:
           php-version: '8.4'
           extensions: pdo_mysql, pdo_pgsql, mbstring, gd
           coverage: none
+      - name: Locate Composer download cache
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-downloads-${{ runner.os }}-php84-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-downloads-${{ runner.os }}-php84-
       - run: composer install --no-interaction --prefer-dist
       - name: Migrate isolated CI database
         run: |
           cp .env.example .env
           php artisan key:generate
           php artisan migrate --force
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/outraqhq-k6
+          key: k6-${{ runner.os }}-${{ runner.arch }}-1.4.2
       - name: Install k6
         run: |
-          curl --retry 3 --retry-all-errors -fsSL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz -o /tmp/k6.tgz
-          tar -xzf /tmp/k6.tgz -C /tmp
-          sudo install -m 0755 /tmp/k6-v1.4.2-linux-amd64/k6 /usr/local/bin/k6
+          mkdir -p ~/.cache/outraqhq-k6
+          if [ ! -x ~/.cache/outraqhq-k6/k6 ]; then
+            curl --retry 3 --retry-all-errors -fsSL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz -o /tmp/k6.tgz
+            tar -xzf /tmp/k6.tgz -C /tmp
+            install -m 0755 /tmp/k6-v1.4.2-linux-amd64/k6 ~/.cache/outraqhq-k6/k6
+          fi
+          sudo install -m 0755 ~/.cache/outraqhq-k6/k6 /usr/local/bin/k6
           k6 version
           node --input-type=module --check < tests/performance/authenticated-load.js
       - name: Authenticated mixed workload
@@ -93,7 +112,7 @@ jobs:
           printf '{"sessions":[],"viewer":{}}' > tests/performance/http-sessions.json
           k6 inspect -e LOAD_MODE=mixed -e LOAD_CLIENTS=1 tests/performance/authenticated-load.js >/dev/null
           rm tests/performance/http-sessions.json
-          python3 tests/performance/login-sessions.py
+          time python3 tests/performance/login-sessions.py
           cd tests/performance
           for clients in 1 10 25 50; do
             k6 run -e LOAD_MODE=mixed -e LOAD_CLIENTS="$clients" authenticated-load.js
