@@ -13,6 +13,7 @@
 <label>Email<input type="email" name="email" required value="{{ old('email') }}" autocomplete="email"></label>
 <label>Password<input name="password" type="password" required autocomplete="{{ $register ? 'new-password' : 'current-password' }}" @if($register) minlength="12" @endif></label>
 @if($register)<label>Confirm password<input name="password_confirmation" type="password" required minlength="12" autocomplete="new-password"></label>@endif
+@include('portal.form-challenge',['purpose'=>$register ? 'register' : 'login'])
 <button>{{ $register ? 'Create workspace' : 'Sign in' }}</button></form>
 <p><a href="{{ route($register ? 'login' : 'register') }}">{{ $register ? 'Already registered? Sign in' : 'Create an organization' }}</a></p>@if(!$register)<p><a href="{{ route('password.request') }}">Forgot password?</a> · <a href="{{ route('members.accept.form') }}">Join with invitation</a></p>@endif</section>
 @endsection

@@ -8,16 +8,16 @@ use App\Models\Organization;
 
 Route::get('/', fn () => view('landing.index'));
 Route::middleware('guest')->group(function () {
-    Route::view('/forgot-password','portal.password-forgot')->name('password.request');
-    Route::post('/forgot-password',[\App\Http\Controllers\AccountSecurityController::class,'forgot'])->middleware('throttle:5,1')->name('password.email');
-    Route::get('/reset-password/{token}',[\App\Http\Controllers\AccountSecurityController::class,'resetForm'])->name('password.reset');
-    Route::post('/reset-password',[\App\Http\Controllers\AccountSecurityController::class,'reset'])->middleware('throttle:5,1')->name('password.update');
-    Route::get('/join',[\App\Http\Controllers\MembershipController::class,'acceptForm'])->name('members.accept.form');
-    Route::post('/join',[\App\Http\Controllers\MembershipController::class,'accept'])->middleware('throttle:5,1')->name('members.accept');
-    Route::view('/login','portal.auth',['register'=>false])->name('login');
-    Route::view('/register','portal.auth',['register'=>true])->name('register');
-    Route::post('/login',[PortalAuthController::class,'login'])->middleware('throttle:5,1');
-    Route::post('/register',[PortalAuthController::class,'register'])->middleware('throttle:5,1');
+    Route::view('/forgot-password','portal.password-forgot')->middleware('throttle:60,1,challenge-pages:')->name('password.request');
+    Route::post('/forgot-password',[\App\Http\Controllers\AccountSecurityController::class,'forgot'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':forgot'])->name('password.email');
+    Route::get('/reset-password/{token}',[\App\Http\Controllers\AccountSecurityController::class,'resetForm'])->middleware('throttle:60,1,challenge-pages:')->name('password.reset');
+    Route::post('/reset-password',[\App\Http\Controllers\AccountSecurityController::class,'reset'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':reset'])->name('password.update');
+    Route::get('/join',[\App\Http\Controllers\MembershipController::class,'acceptForm'])->middleware('throttle:60,1,challenge-pages:')->name('members.accept.form');
+    Route::post('/join',[\App\Http\Controllers\MembershipController::class,'accept'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':join'])->name('members.accept');
+    Route::view('/login','portal.auth',['register'=>false])->middleware('throttle:60,1,challenge-pages:')->name('login');
+    Route::view('/register','portal.auth',['register'=>true])->middleware('throttle:60,1,challenge-pages:')->name('register');
+    Route::post('/login',[PortalAuthController::class,'login'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':login']);
+    Route::post('/register',[PortalAuthController::class,'register'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':register']);
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function(){
