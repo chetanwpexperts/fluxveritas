@@ -22,10 +22,11 @@ final class EventDeliveryProcessor
         }
         $name = EventReceiptConsumer::NAME;
         // Discover by absence, not a high-water event ID: concurrent commits may arrive out of order.
-        $ids = DB::table('business_events as e')->whereNotExists(function ($q) use ($name) {
+        $candidates = DB::table('business_events as e')->select('e.id')->selectRaw('ROW_NUMBER() OVER (PARTITION BY e.organization_id ORDER BY e.id) AS tenant_rank')->whereNotExists(function ($q) use ($name) {
             $q->selectRaw('1')->from('business_event_deliveries as d')
                 ->whereColumn('d.business_event_id','e.id')->where('d.consumer',$name);
-        })->orderBy('e.id')->limit($limit)->pluck('e.id');
+        });
+        $ids = DB::query()->fromSub($candidates,'ranked')->orderBy('tenant_rank')->orderBy('id')->limit($limit)->pluck('id');
         foreach ($ids as $id) {
             DB::transaction(function () use ($id,$name) {
                 if (!DB::table('business_events')->where('id',$id)->lockForUpdate()->first()) {
@@ -38,9 +39,10 @@ final class EventDeliveryProcessor
                 }
             });
         }
-        $due = DB::table('business_event_deliveries')->where('consumer',$name)
-            ->where('status','pending')->where('available_at','<=',now()->utc())
-            ->orderBy('available_at')->orderBy('id')->limit($limit)->pluck('id');
+        $ready = DB::table('business_event_deliveries as d')->join('business_events as e','e.id','=','d.business_event_id')
+            ->where('d.consumer',$name)->where('d.status','pending')->where('d.available_at','<=',now()->utc())
+            ->select('d.id','d.available_at')->selectRaw('ROW_NUMBER() OVER (PARTITION BY e.organization_id ORDER BY d.available_at, d.id) AS tenant_rank');
+        $due = DB::query()->fromSub($ready,'ranked')->orderBy('tenant_rank')->orderBy('available_at')->orderBy('id')->limit($limit)->pluck('id');
         $result = ['completed'=>0,'retry'=>0,'failed'=>0,'skipped'=>0];
         foreach ($due as $id) {
             $result[$this->deliver((int)$id)]++;
