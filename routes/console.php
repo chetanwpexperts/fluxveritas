@@ -48,8 +48,16 @@ Artisan::command('portal:assign-plan {organization} {plan} {--apply}', function 
 })->purpose('Preview or assign workspace pilot access as deployment operator');
 
 Artisan::command('outraq:events:tick', function (\App\Modules\Events\Infrastructure\EventDeliveryProcessor $processor) {
-    $result=$processor->tick();
+    $result=$processor->tick(max(1,min(100,(int)config('business_events.batch_size',50))));
     $this->info(json_encode($result,JSON_THROW_ON_ERROR));
     return $result['failed']>0?1:0;
 })->purpose('Process bounded local business event deliveries');
 \Illuminate\Support\Facades\Schedule::command('outraq:events:tick')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('outraq:events:prune {organization} {--apply}', function (\App\Modules\Events\Infrastructure\EventRetention $retention) {
+    $org=filter_var($this->argument('organization'),FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+    if($org===false||!\App\Models\Organization::whereKey($org)->exists()){$this->error('Invalid organization.');return 1;}
+    $apply=(bool)$this->option('apply');
+    $this->info(($apply?'Deleted: ':'Dry run eligible: ').$retention->prune($org,$apply).' (maximum 500)');
+    return 0;
+})->purpose('Preview or prune completed business events for one organization');

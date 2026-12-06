@@ -1,0 +1,7 @@
+# Event resource governance
+
+Tenant-ranked discovery and dispatch use portable SQL window functions on the supported MySQL 8.4, PostgreSQL 17 and SQLite engines. One candidate per eligible tenant is prioritized before a second candidate from that tenant. The global batch limit stays bounded; if more tenants than slots are eligible, older candidates win ties. This improves burst isolation but is not a strict fair-share scheduler, nor a bound on database rows examined by the ranking query. Benchmark at scale before claiming capacity.
+
+Operator retention is dry-run by default, explicitly scoped to one organization, limited to 500 rows, and deletes only sufficiently old events with completed receipt.v1 delivery and no unfinished or recently completed deliveries. Cascade removes delivery and receipt rows. Back up before applying; retention is irreversible without restore and not automatically scheduled. Do not introduce other consumers without updating retention eligibility. Default 90 days, clamped to 30–365. Pending/failed work remains visible. No automatic replay or storage hard cap; global quota, large-data query profiling, full tenant authorization migration and database ownership audit remain outstanding. No claim of complete tenant isolation.
+
+Scheduler uses configurable batch size clamped to 1–100. Existing tests retained. New scenarios cover tenant bursts and retention. No migration or production deployment. CI verification required.
