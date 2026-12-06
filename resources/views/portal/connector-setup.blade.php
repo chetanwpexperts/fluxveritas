@@ -3,7 +3,7 @@
 @section('content')
 <p><a href="{{ route('marketplace.index') }}">Back to marketplace</a></p>
 @php($name=['github'=>'GitHub','gitlab'=>'GitLab.com','rest'=>'REST API'][$driver])
-<section class="panel hero"><p class="eyebrow">FluxConnect / Setup</p><h1>Connect {{ $name }}</h1><p class="muted">1. Prepare read-only access · 2. Save securely · 3. Verify with a synchronization</p></section>
+<section class="panel hero"><p class="eyebrow">Integrations / Setup</p><h1>Connect {{ $name }}</h1><p class="muted">1. Prepare read-only access · 2. Save securely · 3. Verify with a synchronization</p></section>
 <section class="panel"><h2>1. Prepare access</h2>
 @if($driver==='github')
 <p>Create a fine-grained personal access token in your GitHub account. Restrict it to the selected repository with Contents read access. Use the repository owner/name, not a full URL.</p>

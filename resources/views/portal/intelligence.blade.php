@@ -2,7 +2,7 @@
 @section('title','Intelligence')
 @section('content')
 <p><a href="{{ route('dashboard') }}">Back to workspace</a></p>
-<section class="panel"><h1>Flux Intelligence</h1><p>Observed events across connected sources. No AI required.</p>
+<section class="panel"><h1>Business Intelligence</h1><p>Observed events across connected sources. No AI required.</p>
 <form method="get" action="{{ route('intelligence.index') }}">
 <label>UTC reporting period<select name="days">@foreach([7,30,90] as $period)<option value="{{ $period }}" @selected($days===$period)>{{ $period }} days</option>@endforeach</select></label>
 <label>Timeline source<select name="source"><option value="">All sources</option>@foreach(['github','gitlab','rest','webhook'] as $type)<option value="{{ $type }}" @selected($source===$type)>{{ $type }}</option>@endforeach</select></label>

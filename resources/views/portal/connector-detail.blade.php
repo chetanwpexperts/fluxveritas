@@ -2,7 +2,7 @@
 @section('title','Connection details')
 @section('content')
 <p><a href="{{ route('tools.index') }}">All connections</a> · <a href="{{ route('marketplace.index') }}">Marketplace</a></p>
-<section class="panel hero"><p class="eyebrow">FluxConnect / Verify</p><h1>{{ $connection->driver }} — {{ $connection->resource }}</h1><p class="muted">{{ $connection->last_synced_at?'Last successful sync: '.$connection->last_synced_at:'Not verified since setup or credential change' }}</p></section>
+<section class="panel hero"><p class="eyebrow">Integrations / Verify</p><h1>{{ $connection->driver }} — {{ $connection->resource }}</h1><p class="muted">{{ $connection->last_synced_at?'Last successful sync: '.$connection->last_synced_at:'Not verified since setup or credential change' }}</p></section>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 <section class="panel"><h2>Verify connection</h2><p>This queues a real read-only import, subject to workspace limits. A background worker must be running. No credential or provider response body is shown.</p>
 <form method="post" action="{{ route('tools.sync',$connection->id) }}">@csrf<button>Queue verification sync</button></form>

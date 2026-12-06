@@ -1,8 +1,8 @@
 @extends('portal.layout')
-@section('title','FluxAI')
+@section('title','AI Summaries')
 @section('content')
 <p><a href="{{ route('dashboard') }}">Back to workspace</a> · <a href="{{ route('ai.index') }}">Provider settings</a></p>
-<section class="panel"><h1>FluxAI</h1><p>Optional customer-funded aggregate summaries. No platform AI key, automatic calls or fallback. AI output can be wrong; verify against the intelligence dashboard.</p>
+<section class="panel"><h1>AI Summaries</h1><p>Optional customer-funded aggregate summaries. No platform AI key, automatic calls or fallback. AI output can be wrong; verify against the intelligence dashboard.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
 <p>Today's attempted requests (UTC): {{ $used }} / {{ $limit }}. Includes connection tests and failed requests. This is a request cap, not a monetary budget.</p>

@@ -3,7 +3,7 @@
 @section('content')
 <p><a href="{{ route('dashboard') }}">Back to workspace</a></p>
 <p><a href="{{ route('marketplace.index') }}">Browse integration marketplace</a></p>
-<section class="panel" id="repository-setup"><h1>FluxConnect</h1><p><a href="{{ route('webhooks.index') }}">Manage inbound webhooks</a></p><p>Connect external business tools. AI is not required.</p>
+<section class="panel" id="repository-setup"><h1>Integrations</h1><p><a href="{{ route('webhooks.index') }}">Manage inbound webhooks</a></p><p>Connect external business tools. AI is not required.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<p role="alert">Check repository and credential fields.</p>@endif
 <h2>Read-only repository import</h2><p>GitHub: use owner/name and a repository-scoped Contents read token. GitLab.com: use numeric project ID and a scoped read_api token. Imports up to 30 recent commits without storing code, messages or author identities.</p>
