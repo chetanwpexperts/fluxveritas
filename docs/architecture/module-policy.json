@@ -128,7 +128,8 @@
     "Governance",
     "AI",
     "Reporting",
-    "Billing"
+    "Billing",
+    "Events"
   ],
   "layers": [
     "Domain",
