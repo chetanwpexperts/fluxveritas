@@ -1,0 +1,39 @@
+name: Independent QA foundation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: independent-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  independent-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring, gd
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Validate independent runner
+        run: python3 -m unittest discover -s qa/foundation -p 'test_*.py'
+      - name: Run isolated HTTP scenarios
+        env:
+          OUTRAQ_QA_DISPOSABLE: '1'
+        run: |
+          set -o pipefail
+          python3 qa/foundation/runner.py | tee qa-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-qa-results
+          path: qa-results.json
+          if-no-files-found: warn
+          retention-days: 7
