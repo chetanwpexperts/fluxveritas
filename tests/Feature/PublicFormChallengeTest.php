@@ -52,10 +52,33 @@ class PublicFormChallengeTest extends TestCase
 
     public function test_too_fast_submission_is_rejected(): void
     {
-        $html=$this->get('/login')->assertOk()->getContent();
+        $this->get('/login')->assertOk();
         $this->withCookie(config('session.cookie'),session()->getId());
-        preg_match('/name="challenge_id" value="([a-f0-9]{48})"/',$html,$id);
-        preg_match('/What is (\d+) \+ (\d+)\?/',$html,$question);
-        $this->postJson('/login',['challenge_id'=>$id[1],'challenge_answer'=>(string)((int)$question[1]+(int)$question[2])])->assertUnprocessable()->assertJsonValidationErrors('challenge_answer');
+        $data=$this->getJson('/form-challenge?purpose=login&mode=text')->assertOk()->json();
+        preg_match('/What is (\d+) \+ (\d+)\?/',$data['question'],$question);
+        $this->postJson('/login',['challenge_id'=>$data['id'],'challenge_answer'=>(string)((int)$question[1]+(int)$question[2])])->assertUnprocessable()->assertJsonValidationErrors('challenge_answer');
+    }
+
+    public function test_image_challenge_is_png_and_validates_case_insensitively(): void
+    {
+        $code=null;
+        $renderer=\Mockery::mock(\App\Portal\CaptchaImage::class);
+        $renderer->shouldReceive('png')->once()->andReturnUsing(function($value)use(&$code){
+            $code=$value;
+            return (new \App\Portal\CaptchaImage())->png($value);
+        });
+        $this->app->instance(\App\Portal\CaptchaImage::class,$renderer);
+        $data=$this->getJson('/form-challenge?purpose=login&mode=image')->assertOk()->json();
+        $this->assertMatchesRegularExpression('/^[A-HJ-NP-Z2-9]{6}$/',$code);
+        $this->assertSame(['id','mode','image','question'],array_keys($data));
+        $this->assertNull($data['question']);
+        $png=base64_decode($data['image'],true);
+        $this->assertSame("\x89PNG\r\n\x1a\n",substr($png,0,8));
+        $this->assertSame([300,88],array_slice(getimagesizefromstring($png),0,2));
+        $this->withCookie(config('session.cookie'),session()->getId());
+        $this->travel(3)->seconds();
+        $payload=['challenge_id'=>$data['id'],'challenge_answer'=>strtolower($code)];
+        $this->postJson('/login',$payload)->assertUnprocessable()->assertJsonValidationErrors('email')->assertJsonMissingValidationErrors('challenge_answer');
+        $this->postJson('/login',$payload)->assertUnprocessable()->assertJsonValidationErrors('challenge_answer');
     }
 }

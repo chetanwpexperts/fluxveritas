@@ -15,6 +15,7 @@ final class ProductionChecks {
             'QUEUE_CONNECTION must be asynchronous'=>!in_array(config('queue.default'),['sync','null'],true),
             'MAIL_MAILER must use a real transport'=>!in_array(config('mail.default'),['log','array',null],true),
             'Email verification must be enforced'=>config('portal.require_verified_email')===true,
+            'GD extension must be available'=>extension_loaded('gd'),
             'cURL extension must be available'=>extension_loaded('curl'),
             'MCP execution must remain disabled until live security review'=>!config('fluxmcp.execution_enabled'),
             'REST host allowlist must remain empty until live egress review'=>empty(config('fluxconnect.rest_hosts')),

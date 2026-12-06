@@ -1,7 +1,7 @@
 <?php
 namespace App\Portal;
 
-final class CaptchaImage
+class CaptchaImage
 {
     public function png(string $code): string
     {

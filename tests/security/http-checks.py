@@ -47,20 +47,22 @@ def token(body):
 def session_cookie(jar):
     return next((c for c in jar if c.name == "outraqhq-security-session"), None)
 
-def challenge(html):
-    ident = re.search(r'name="challenge_id" value="([a-f0-9]{48})"', html)
-    question = re.search(r'What is (\d+) \+ (\d+)\?', html)
-    if not ident or not question:
-        raise RuntimeError("Missing security challenge")
+def challenge(opener):
+    req = urllib.request.Request(BASE + "/form-challenge?purpose=login&mode=text", headers={"Accept": "application/json"})
+    with opener.open(req, timeout=15) as response:
+        data = json.load(response)
+    question = re.fullmatch(r'What is (\d+) \+ (\d+)\?', data["question"])
+    if not question:
+        raise RuntimeError("Missing accessible security challenge")
     time.sleep(3)
-    return {"challenge_id": ident.group(1), "challenge_answer": str(int(question.group(1)) + int(question.group(2)))}
+    return {"challenge_id": data["id"], "challenge_answer": str(int(question.group(1)) + int(question.group(2)))}
 
 def login(email):
     op, jar = client()
     status, headers, body = request(op, "/login")
     assert status == 200
     before = session_cookie(jar).value
-    status, headers, body = request(op, "/login", {"email": email, "password": password, "_token": token(body), **challenge(body)})
+    status, headers, body = request(op, "/login", {"email": email, "password": password, "_token": token(body), **challenge(op)})
     verify("Login succeeds: " + email, status == 302 and headers.get("Location") == BASE + "/dashboard")
     after = session_cookie(jar)
     verify("Session rotates at login: " + email, after is not None and before != after.value)

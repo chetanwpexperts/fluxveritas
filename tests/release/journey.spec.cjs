@@ -5,7 +5,9 @@ async function login(page,email){
   await page.goto('/login');
   await page.getByLabel('Email',{exact:true}).fill(email);
   await page.getByLabel('Password',{exact:true}).fill(password);
-  const question=await page.locator('label').filter({has:page.locator('[name="challenge_answer"]')}).innerText();
+  await page.getByRole('button',{name:'Use accessible question'}).click();
+  await page.locator('[data-challenge-question]').waitFor({state:'visible'});
+  const question=await page.locator('[data-challenge-question]').innerText();
   const operands=question.match(/What is (\d+) \+ (\d+)\?/);
   if(!operands)throw Error('Missing security question');
   await page.locator('[name="challenge_answer"]').fill(String(Number(operands[1])+Number(operands[2])));
