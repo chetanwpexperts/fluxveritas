@@ -14,6 +14,7 @@ import socket
 import shutil
 from contextlib import contextmanager
 from discovery import discover
+from generator import generate
 
 class Status(str, Enum):
     PASS = "PASS"
@@ -41,12 +42,14 @@ SCENARIOS = (
 )
 MAX_RESPONSE = 2 * 1024 * 1024
 
-def request(port, path):
+def request(port, path, *, method="GET", accept="text/html"):
     if not path.startswith("/") or path.startswith("//") or any(c in path for c in "\r\n"):
         raise ValueError("Invalid local request path")
+    if method != "GET" or accept not in ("text/html", "application/json"):
+        raise ValueError("Unsupported request contract")
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     try:
-        conn.request("GET", path)
+        conn.request(method, path, headers={"Accept": accept})
         response = conn.getresponse()
         body = response.read(MAX_RESPONSE + 1)
         if len(body) > MAX_RESPONSE:
@@ -60,7 +63,8 @@ def evaluate(scenario, port, base_url):
     start = time.monotonic()
     result = {"id": scenario.id, "expected_status": scenario.expected_status}
     try:
-        status, location = request(port, scenario.path)
+        status, location = request(port, scenario.path, method=getattr(scenario,"method","GET"),
+                                   accept=getattr(scenario,"accept","text/html"))
         location_ok = scenario.expected_location is None or location in (
             scenario.expected_location, base_url + scenario.expected_location)
         result.update(status=Status.PASS.value if status == scenario.expected_status and location_ok
@@ -132,20 +136,26 @@ def main():
     root = Path(__file__).resolve().parents[2]
     results = []
     inventory = {"status": "BLOCKED"}
+    generation = {"status": "BLOCKED"}
+    planned = list(SCENARIOS)
     try:
         with isolated_app(root, inventory=inventory) as (port, base):
-            for scenario in SCENARIOS:
+            generated, metadata = generate(inventory)
+            generation = {"status":"GENERATED", **metadata}
+            planned.extend(generated)
+            for scenario in planned:
                 results.append(evaluate(scenario, port, base))
     except (RuntimeError, OSError, KeyError, subprocess.SubprocessError, ValueError):
         completed = {r["id"] for r in results}
         results.extend({"id": s.id, "status": Status.BLOCKED.value, "reason": "isolated_environment_unavailable"}
-                       for s in SCENARIOS if s.id not in completed)
+                       for s in planned if s.id not in completed)
     report = {"schema_version": 1, "commit": os.environ.get("GITHUB_SHA", "unknown"),
               "environment": "disposable-ci-sqlite", "results": results,
               "counts": {status.value: sum(r["status"] == status.value for r in results) for status in Status}}
     report["inventory"] = inventory
+    report["generation"] = generation
     print(json.dumps(report, indent=2))
-    return 0 if inventory["status"] == "DISCOVERED" and len(results) == len(SCENARIOS) and all(r["status"] == Status.PASS.value for r in results) else 1
+    return 0 if inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
