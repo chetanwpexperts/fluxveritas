@@ -86,10 +86,88 @@ final class ModuleGuard
         return in_array($targetLayer, $allowed, true) ? null : 'Forbidden same-module layer dependency';
     }
 
+
+    /** Resolve static references to PSR-4 application paths and report unresolved references. */
+    public static function graph(array $edges, array $paths, array $policy): array
+    {
+        $lookup = [];
+        $classes = [];
+        $modules = [];
+        $unresolved = [];
+        foreach ($paths as $path) {
+            $class = 'App\\'.str_replace('/', '\\', substr($path, 4, -4));
+            $lookup[strtolower($class)] = $path;
+            $classes[$path] = [];
+            $owner = self::location($path, $policy);
+            if (($owner[0] ?? null) === 'module') {
+                $modules[$owner[1]] ??= [];
+            }
+        }
+        foreach ($edges as $path => $targets) {
+            $from = self::location($path, $policy);
+            foreach ($targets as $target) {
+                $destination = $lookup[strtolower($target)] ?? null;
+                if ($destination === null) {
+                    $unresolved[$path][] = $target;
+                    continue;
+                }
+                if ($destination === $path) {
+                    continue;
+                }
+                $classes[$path][] = $destination;
+                $to = self::location($destination, $policy);
+                if (($from[0] ?? null) === 'module' && ($to[0] ?? null) === 'module' && $from[1] !== $to[1]) {
+                    $modules[$from[1]][] = $to[1];
+                }
+            }
+        }
+        foreach ($classes as &$targets) {
+            $targets = array_values(array_unique($targets));
+            sort($targets, SORT_STRING);
+        }
+        unset($targets);
+        foreach ($modules as &$targets) {
+            $targets = array_values(array_unique($targets));
+            sort($targets, SORT_STRING);
+        }
+        unset($targets);
+        ksort($unresolved);
+        return [
+            'class_cycles' => DependencyGraph::cycles($classes),
+            'module_cycles' => DependencyGraph::cycles($modules),
+            'unresolved_references' => $unresolved,
+        ];
+    }
+
+    /** Framework helpers and dynamic invocation are forbidden in pure core layers. */
+    public static function coreViolations(string $source): array
+    {
+        $nodes = (new ParserFactory())->createForNewestSupportedVersion()->parse($source) ?? [];
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor(new NameResolver());
+        $nodes = $traverser->traverse($nodes);
+        $finder = new NodeFinder();
+        $errors = [];
+        $forbidden = ['app','resolve','config','request','response','abort','abort_if','abort_unless','auth','session','cache','dispatch','event','now','today','route','view','redirect','env','db','logger','report','collect','validator','storage_path','base_path','public_path','resource_path','database_path','file_get_contents','file_put_contents','fopen','curl_exec','exec','shell_exec','system','passthru','proc_open','call_user_func','call_user_func_array'];
+        foreach ($finder->findInstanceOf($nodes, Node\Expr\FuncCall::class) as $call) {
+            if (!$call->name instanceof Node\Name) {
+                $errors[] = 'Dynamic function invocation at line '.$call->getStartLine();
+                continue;
+            }
+            $parts = explode('\\', $call->name->toString());
+            $name = strtolower(end($parts));
+            if (in_array($name, $forbidden, true)) {
+                $errors[] = 'Forbidden core function '.$name.' at line '.$call->getStartLine();
+            }
+        }
+        return $errors;
+    }
+
     public static function scan(string $root, array $policy): array
     {
         $errors = [];
         $edges = [];
+        $paths = [];
         $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(
             $root.'/app', \FilesystemIterator::SKIP_DOTS
         ));
@@ -98,6 +176,7 @@ final class ModuleGuard
                 continue;
             }
             $path = str_replace('\\', '/', substr($file->getPathname(), strlen($root)+1));
+            $paths[] = $path;
             $from = self::location($path, $policy);
             if ($from === null) {
                 $errors[] = $path.': no declared owner or valid module layer';
@@ -106,6 +185,11 @@ final class ModuleGuard
             $source = file_get_contents($file->getPathname());
             if ($source === false) {
                 throw new \RuntimeException('Cannot read '.$path);
+            }
+            if ($from[0] === 'module' && in_array($from[2], ['Domain','Contracts','Application'], true)) {
+                foreach (self::coreViolations($source) as $reason) {
+                    $errors[] = $path.': '.$reason;
+                }
             }
             foreach (self::references($source) as $target) {
                 if (str_starts_with($target, 'App\\')) {
@@ -117,7 +201,16 @@ final class ModuleGuard
             }
         }
         ksort($edges);
+        $graph = self::graph($edges, $paths, $policy);
+        foreach ($graph['module_cycles'] as $cycle) {
+            $errors[] = 'Module dependency cycle: '.implode(' -> ', $cycle);
+        }
+        foreach ($graph['class_cycles'] as $cycle) {
+            if (array_filter($cycle, fn ($path) => str_starts_with($path, 'app/Modules/'))) {
+                $errors[] = 'Class dependency cycle involving modular code: '.implode(', ', $cycle);
+            }
+        }
         sort($errors);
-        return ['edges' => $edges, 'errors' => $errors];
+        return ['edges' => $edges, 'errors' => $errors] + $graph;
     }
 }
