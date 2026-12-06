@@ -8,6 +8,11 @@ use Illuminate\Support\Facades\RateLimiter;
 class PublicFormChallengeTest extends TestCase
 {
     use RefreshDatabase;
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withCredentials();
+    }
 
     public function test_all_public_posts_require_challenge(): void
     {
@@ -48,6 +53,7 @@ class PublicFormChallengeTest extends TestCase
     public function test_too_fast_submission_is_rejected(): void
     {
         $html=$this->get('/login')->assertOk()->getContent();
+        $this->withCookie(config('session.cookie'),session()->getId());
         preg_match('/name="challenge_id" value="([a-f0-9]{48})"/',$html,$id);
         preg_match('/What is (\d+) \+ (\d+)\?/',$html,$question);
         $this->postJson('/login',['challenge_id'=>$id[1],'challenge_answer'=>(string)((int)$question[1]+(int)$question[2])])->assertUnprocessable()->assertJsonValidationErrors('challenge_answer');
