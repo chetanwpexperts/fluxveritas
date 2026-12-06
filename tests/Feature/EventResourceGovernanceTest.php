@@ -14,7 +14,7 @@ final class EventResourceGovernanceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seed(int $org,int $subject): int
+    private function seedEvent(int $org,int $subject): int
     {
         return DB::table('business_events')->insertGetId(['organization_id'=>$org,'event_type'=>'rule.alert.created',
             'subject_id'=>$subject,'schema_version'=>1,'occurred_at'=>now()->utc()->subDays(100)]);
@@ -24,8 +24,8 @@ final class EventResourceGovernanceTest extends TestCase
     {
         $a=Organization::create(['name'=>'A','slug'=>'a']);
         $b=Organization::create(['name'=>'B','slug'=>'b']);
-        for($i=1;$i<=8;$i++) {$this->seed($a->id,$i);}
-        $small=$this->seed($b->id,1);
+        for($i=1;$i<=8;$i++) {$this->seedEvent($a->id,$i);}
+        $small=$this->seedEvent($b->id,1);
         self::assertSame(2,app(EventDeliveryProcessor::class)->tick(2)['completed']);
         $this->assertDatabaseHas('business_event_receipts',['business_event_id'=>$small]);
         $this->assertDatabaseCount('business_event_receipts',2);
@@ -36,10 +36,10 @@ final class EventResourceGovernanceTest extends TestCase
         $this->freezeTime();
         $a=Organization::create(['name'=>'A','slug'=>'a']);
         $b=Organization::create(['name'=>'B','slug'=>'b']);
-        $old=$this->seed($a->id,1);$foreign=$this->seed($b->id,1);
+        $old=$this->seedEvent($a->id,1);$foreign=$this->seedEvent($b->id,1);
         app(EventDeliveryProcessor::class)->tick();
         DB::table('business_event_deliveries')->update(['completed_at'=>now()->utc()->subDays(100)]);
-        $pending=$this->seed($a->id,2);
+        $pending=$this->seedEvent($a->id,2);
         $retention=app(EventRetention::class);
         self::assertSame(1,$retention->prune($a->id));
         $this->assertDatabaseCount('business_events',3);
