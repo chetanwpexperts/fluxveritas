@@ -14,8 +14,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Remove checkout credentials before running repository code
+        run: git config --local --unset-all http.https://github.com/.extraheader || test "$?" -eq 5
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
