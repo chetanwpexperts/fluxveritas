@@ -11,6 +11,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(\App\Modules\Events\Contracts\EventConsumer::class, \App\Modules\Events\Infrastructure\EventReceiptConsumer::class);
         $this->app->bind(\App\Modules\Events\Contracts\BusinessEventRecorder::class, \App\Modules\Events\Infrastructure\DatabaseBusinessEventRecorder::class);
         $this->app->bind(\App\Modules\Goals\Contracts\GoalMeasurementReader::class, \App\Modules\Goals\Infrastructure\DatabaseGoalMeasurementReader::class);
         $this->app->bind(\App\Modules\Simulation\Contracts\ScenarioComparison::class, \App\Modules\Simulation\Application\CompareScenarios::class);
