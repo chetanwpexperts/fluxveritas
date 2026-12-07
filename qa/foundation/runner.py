@@ -86,7 +86,7 @@ def require_isolated_checkout(root):
         raise RuntimeError("Refuse cached application configuration")
 
 @contextmanager
-def isolated_app(root, *, inventory=None, laboratory=None):
+def isolated_app(root, *, inventory=None, laboratory=None, browser_context=None):
     require_isolated_checkout(root)
     with tempfile.TemporaryDirectory(prefix="outraq-qa-") as tmp:
         db = Path(tmp) / "qa.sqlite"
@@ -111,7 +111,7 @@ def isolated_app(root, *, inventory=None, laboratory=None):
             inventory.update(discover(root, php, env, db, SCENARIOS))
         if laboratory is not None:
             laboratory.update(run_lab(root, php, env, db))
-        server = subprocess.Popen([php, "-S", f"127.0.0.1:{port}", "-t", "public", "public/index.php"],
+        server = subprocess.Popen([php, "-S", f"127.0.0.1:{port}", "-t", "public", str(root / "qa/foundation/browser_router.php")],
                                   cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             deadline = time.monotonic() + 15
@@ -126,6 +126,8 @@ def isolated_app(root, *, inventory=None, laboratory=None):
                 time.sleep(.25)
             else:
                 raise RuntimeError("Local server not ready")
+            if browser_context is not None:
+                browser_context.update({"root":root,"php":php,"env":env})
             yield port, base_url
         finally:
             server.terminate()
@@ -142,13 +144,17 @@ def main():
     generation = {"status": "BLOCKED"}
     planned = list(SCENARIOS)
     laboratory = {"status":"BLOCKED"}
+    browser_report = {"status":"BLOCKED"}
+    browser_context = {}
     try:
-        with isolated_app(root, inventory=inventory, laboratory=laboratory) as (port, base):
+        with isolated_app(root, inventory=inventory, laboratory=laboratory, browser_context=browser_context) as (port, base):
             generated, metadata = generate(inventory)
             generation = {"status":"GENERATED", **metadata}
             planned.extend(generated)
             for scenario in planned:
                 results.append(evaluate(scenario, port, base))
+            from browser_qa import run_browser
+            browser_report = run_browser(**browser_context, base=base)
     except (RuntimeError, OSError, KeyError, subprocess.SubprocessError, ValueError):
         completed = {r["id"] for r in results}
         results.extend({"id": s.id, "status": Status.BLOCKED.value, "reason": "isolated_environment_unavailable"}
@@ -159,8 +165,9 @@ def main():
     report["inventory"] = inventory
     report["generation"] = generation
     report["laboratory"] = laboratory
+    report["browser"] = browser_report
     print(json.dumps(report, indent=2))
-    return 0 if laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
+    return 0 if browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
