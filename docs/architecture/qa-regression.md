@@ -1,0 +1,5 @@
+# QA-14 Regression and defect evidence
+
+Every completed independent QA run emits qa-regressions.json alongside the original report, including stable SHA256-derived scenario fingerprints, suite gates, status counts and redacted defect entries. A supplied previous report can classify regressions, coverage loss, recoveries, new failures, state changes and missing scenarios. No raw input, exception, credentials or response payloads are copied. Duplicate IDs, invalid states and oversized evidence fail explicitly. The known AI semantic grounding gap stays visible as nonmandatory INCONCLUSIVE.
+
+CI automatically produces the current evidence even when the runner fails. Historical comparisons are supported by the explicit --baseline path; CI does not yet automatically retrieve historical artifacts or create GitHub issues. No baseline means UNBASELINED, not regression. Example: python3 qa/foundation/regression_qa.py qa-results.json --baseline previous-qa-results.json --output qa-regressions.json. Five self-tests. Existing gates unchanged. No production changes. CI pending.
