@@ -6,6 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from browser_qa import local_url
 import re
+import time
 
 def read_state(db):
     with sqlite3.connect(Path(db).as_uri()+"?mode=ro",uri=True) as c:
@@ -30,6 +31,9 @@ def run_security(root,php,env,base):
             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=15,check=True)
         fixture=json.loads(output.stdout)
         before=read_state(env["DB_DATABASE"])
+        # Earlier webhook requests share the anonymous IP throttle key with login.
+        # Let the real one-minute window expire; never clear cache or alter limits.
+        time.sleep(61)
         with sync_playwright() as p:
             browser=p.chromium.launch(headless=True)
             contexts=[]
