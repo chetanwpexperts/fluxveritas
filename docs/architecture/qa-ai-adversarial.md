@@ -1,0 +1,5 @@
+# QA-09 AI adversarial boundaries
+
+Nineteen mandatory independent expectations cover consent, role, tenant and period checks, outbound aggregate-only prompt (synthetic injection markers in resource/ID/kind/metadata), exact source counts, encrypted result, invalid token accounting, provider failure/invalid response/oversize handling, MCP disabled/allowlist/tenant/argument guards, approval and revocation, and HTTP call counts. Actual application services run inside a rollback-only disposable SQLite transaction. Laravel HTTP fake rejects stray requests; no real providers or MCP endpoints. Three oracle self-tests. Existing gates remain.
+
+Important uncovered semantic risk: the actual AI execution service stores arbitrary provider text as succeeded, including a synthetic unsupported claim. The artifact records this explicitly as a nonmandatory INCONCLUSIVE semantic-grounding gap, not a PASS. The mandatory gate covers boundaries only, not truthfulness. There is no output evidence verifier yet. Future truth-engine work must address this; no claim of general injection resistance or PII detection. No production changes or model calls. CI pending.

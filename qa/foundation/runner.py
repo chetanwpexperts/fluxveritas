@@ -149,6 +149,7 @@ def main():
     api_report = {"status":"BLOCKED"}
     model_report = {"status":"BLOCKED"}
     business_report = {"status":"BLOCKED"}
+    ai_report = {"status":"BLOCKED"}
     try:
         with isolated_app(root, inventory=inventory, laboratory=laboratory, browser_context=browser_context) as (port, base):
             generated, metadata = generate(inventory)
@@ -164,6 +165,8 @@ def main():
             model_report = run_models(**browser_context)
             from business_qa import run_business
             business_report = run_business(**browser_context)
+            from ai_qa import run_ai
+            ai_report = run_ai(**browser_context)
     except (RuntimeError, OSError, KeyError, subprocess.SubprocessError, ValueError):
         completed = {r["id"] for r in results}
         results.extend({"id": s.id, "status": Status.BLOCKED.value, "reason": "isolated_environment_unavailable"}
@@ -178,8 +181,9 @@ def main():
     report["api_database"] = api_report
     report["models"] = model_report
     report["business"] = business_report
+    report["ai_adversarial"] = ai_report
     print(json.dumps(report, indent=2))
-    return 0 if business_report["status"] == "PASS" and model_report["status"] == "PASS" and api_report["status"] == "PASS" and browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
+    return 0 if ai_report["status"] == "PASS" and business_report["status"] == "PASS" and model_report["status"] == "PASS" and api_report["status"] == "PASS" and browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
