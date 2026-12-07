@@ -15,6 +15,7 @@ import shutil
 from contextlib import contextmanager
 from discovery import discover
 from generator import generate
+from lab import run_lab
 
 class Status(str, Enum):
     PASS = "PASS"
@@ -85,7 +86,7 @@ def require_isolated_checkout(root):
         raise RuntimeError("Refuse cached application configuration")
 
 @contextmanager
-def isolated_app(root, *, inventory=None):
+def isolated_app(root, *, inventory=None, laboratory=None):
     require_isolated_checkout(root)
     with tempfile.TemporaryDirectory(prefix="outraq-qa-") as tmp:
         db = Path(tmp) / "qa.sqlite"
@@ -108,6 +109,8 @@ def isolated_app(root, *, inventory=None):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
         if inventory is not None:
             inventory.update(discover(root, php, env, db, SCENARIOS))
+        if laboratory is not None:
+            laboratory.update(run_lab(root, php, env, db))
         server = subprocess.Popen([php, "-S", f"127.0.0.1:{port}", "-t", "public", "public/index.php"],
                                   cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
@@ -138,8 +141,9 @@ def main():
     inventory = {"status": "BLOCKED"}
     generation = {"status": "BLOCKED"}
     planned = list(SCENARIOS)
+    laboratory = {"status":"BLOCKED"}
     try:
-        with isolated_app(root, inventory=inventory) as (port, base):
+        with isolated_app(root, inventory=inventory, laboratory=laboratory) as (port, base):
             generated, metadata = generate(inventory)
             generation = {"status":"GENERATED", **metadata}
             planned.extend(generated)
@@ -154,8 +158,9 @@ def main():
               "counts": {status.value: sum(r["status"] == status.value for r in results) for status in Status}}
     report["inventory"] = inventory
     report["generation"] = generation
+    report["laboratory"] = laboratory
     print(json.dumps(report, indent=2))
-    return 0 if inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
+    return 0 if laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
