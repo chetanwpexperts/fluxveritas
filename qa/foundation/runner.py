@@ -146,6 +146,7 @@ def main():
     laboratory = {"status":"BLOCKED"}
     browser_report = {"status":"BLOCKED"}
     browser_context = {}
+    api_report = {"status":"BLOCKED"}
     try:
         with isolated_app(root, inventory=inventory, laboratory=laboratory, browser_context=browser_context) as (port, base):
             generated, metadata = generate(inventory)
@@ -155,6 +156,8 @@ def main():
                 results.append(evaluate(scenario, port, base))
             from browser_qa import run_browser
             browser_report = run_browser(**browser_context, base=base)
+            from api_qa import run_api
+            api_report = run_api(**browser_context, port=port)
     except (RuntimeError, OSError, KeyError, subprocess.SubprocessError, ValueError):
         completed = {r["id"] for r in results}
         results.extend({"id": s.id, "status": Status.BLOCKED.value, "reason": "isolated_environment_unavailable"}
@@ -166,8 +169,9 @@ def main():
     report["generation"] = generation
     report["laboratory"] = laboratory
     report["browser"] = browser_report
+    report["api_database"] = api_report
     print(json.dumps(report, indent=2))
-    return 0 if browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
+    return 0 if api_report["status"] == "PASS" and browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
