@@ -111,7 +111,7 @@ def isolated_app(root, *, inventory=None, laboratory=None, browser_context=None)
             inventory.update(discover(root, php, env, db, SCENARIOS))
         if laboratory is not None:
             laboratory.update(run_lab(root, php, env, db))
-        server = subprocess.Popen([php, "-S", f"127.0.0.1:{port}", "-t", "public", "public/index.php"],
+        server = subprocess.Popen([php, "-S", f"127.0.0.1:{port}", "-t", "public", str(root / "qa/foundation/browser_router.php")],
                                   cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             deadline = time.monotonic() + 15
