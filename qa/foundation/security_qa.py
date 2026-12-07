@@ -21,6 +21,8 @@ def run_security(root,php,env,base):
          "SEC-HEADERS","SEC-VIEWER-LOGIN","SEC-VIEWER-GOALS","SEC-VIEWER-MUTATION",
          "SEC-ADMIN-LOGIN","SEC-ADMIN-PROMOTION","SEC-SESSION-ISOLATION"]
     stage="fixture"
+    detail="setup"
+    diagnostics={}
     def record(id,ok):
         results.append({"id":id,"status":"PASS" if ok else "FAIL"})
     try:
@@ -32,16 +34,21 @@ def run_security(root,php,env,base):
             browser=p.chromium.launch(headless=True)
             contexts=[]
             def login(role,id):
-                nonlocal stage
+                nonlocal stage, detail
                 stage=id
+                detail="context"
                 c=browser.new_context(service_workers="block")
                 contexts.append(c)
                 c.route("**/*",lambda r:r.continue_() if local_url(r.request.url,base) else r.abort())
                 page=c.new_page()
                 page.set_default_timeout(8000)
-                page.goto(base+"/login",timeout=10000)
+                detail="login_page"
+                response=page.goto(base+"/login",timeout=10000)
+                diagnostics["login_http"]=response.status if response else None
+                detail="fill_credentials"
                 page.locator('input[name="email"]').fill(fixture[role]["email"])
                 page.locator('input[name="password"]').fill(fixture[role]["password"])
+                detail="accessible_challenge"
                 page.get_by_role("button",name="Use accessible question").click()
                 question=page.locator("[data-challenge-question]")
                 expect(question).to_be_visible()
@@ -50,10 +57,17 @@ def run_security(root,php,env,base):
                     raise AssertionError("Challenge contract")
                 page.locator('input[name="challenge_answer"]').fill(str(sum(map(int,match.groups()))))
                 page.wait_for_timeout(2200)
-                page.get_by_role("button",name="Sign in",exact=True).click()
+                detail="submit_login"
+                with page.expect_response(lambda response: response.request.method=="POST" and response.url==base+"/login") as submitted:
+                    page.get_by_role("button",name="Sign in",exact=True).click()
+                diagnostics["submit_http"]=submitted.value.status
+                detail="dashboard_navigation"
+                diagnostics["destination"]=next((name for name in ("/login","/dashboard","/email/verify") if page.url==base+name),"other")
+                diagnostics["validation_alert"]=page.get_by_role("alert").count()>0
                 expect(page).to_have_url(base+"/dashboard")
-                record(id,True)
+                detail="csrf_token"
                 token=page.locator('form[action$="/logout"] input[name="_token"]').input_value()
+                record(id,True)
                 return c,page,token
             def get(c,path):
                 return c.request.get(base+path,headers={"Accept":"application/json"},max_redirects=0,timeout=8000)
@@ -98,9 +112,9 @@ def run_security(root,php,env,base):
             for context in contexts:
                 context.close()
             browser.close()
-    except Exception:
+    except Exception as exc:
         if stage in ids and stage not in {r["id"] for r in results}:
-            results.append({"id":stage,"status":"FAIL","reason":"security_scenario_failed"})
+            results.append({"id":stage,"status":"FAIL","reason":"security_scenario_failed","step":detail,"exception_type":type(exc).__name__,"diagnostics":diagnostics})
     done={r["id"] for r in results}
     results.extend({"id":id,"status":"BLOCKED","reason":"security_prerequisite_failed"} for id in ids if id not in done)
     return {"status":"PASS" if all(r["status"]=="PASS" for r in results) else "FAIL","results":results}
