@@ -11,7 +11,7 @@ concurrency:
 jobs:
   independent-qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Remove checkout credentials before running repository code
@@ -22,6 +22,12 @@ jobs:
           extensions: pdo_sqlite, mbstring, gd
           coverage: none
       - run: composer install --no-interaction --prefer-dist
+      - name: Install browser QA dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/outraq-qa-venv"
+          "$RUNNER_TEMP/outraq-qa-venv/bin/pip" install playwright==1.51.0
+          "$RUNNER_TEMP/outraq-qa-venv/bin/python" -m playwright install --with-deps chromium
+          echo "$RUNNER_TEMP/outraq-qa-venv/bin" >> "$GITHUB_PATH"
       - name: Validate independent runner
         run: python3 -m unittest discover -s qa/foundation -p 'test_*.py'
       - name: Run isolated HTTP scenarios
