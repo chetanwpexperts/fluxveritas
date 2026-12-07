@@ -36,10 +36,15 @@ jobs:
         run: |
           set -o pipefail
           python3 qa/foundation/runner.py | tee qa-results.json
+      - name: Build independent regression evidence
+        if: always()
+        run: python3 qa/foundation/regression_qa.py qa-results.json --output qa-regressions.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: independent-qa-results
-          path: qa-results.json
+          path: |
+            qa-results.json
+            qa-regressions.json
           if-no-files-found: warn
           retention-days: 7
