@@ -14,7 +14,7 @@ PRIVATE_ROUTES = {
     "/intelligence", "/assistant", "/reports", "/reports/export",
     "/dashboard/preferences", "/billing", "/conflicts", "/entities",
     "/executive", "/risk", "/learning", "/decisions", "/evidence",
-    "/marketplace",
+    "/marketplace", "/agents",
 }
 # Explicit numeric route contracts; invalid segment should fail routing before auth.
 NUMERIC_ROUTES = ("/projects/{id}", "/conflicts/{id}", "/entities/{id}",

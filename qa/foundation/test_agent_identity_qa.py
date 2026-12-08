@@ -35,6 +35,13 @@ class AgentIdentityTests(unittest.TestCase):
         self.assertEqual(["a.x", "b.x"], result["scopes"])
         self.assertEqual([{"ok": False}], result["steps"])
 
+    def test_handover_to_alternate_sponsor_restores_authority(self):
+        result = expected({"scopes": ["reports.read"], "ops": [{"op": "sponsor_off"}, {"op": "responsor"},
+                                                                 {"op": "check", "scope": "reports.read"},
+                                                                 {"op": "revoke"}, {"op": "responsor"}]})
+        self.assertEqual([{"ok": True}, {"ok": True}, {"permits": True}, {"ok": True}, {"ok": False}], result["steps"])
+        self.assertEqual(["registered", "sponsor_changed", "revoked"], result["events"])
+
     def test_assess_flags_mismatch(self):
         fixture = {"cases": [{"scopes": ["claims.read"], "ops": []}]}
         good = {"cases": [expected(fixture["cases"][0])]}

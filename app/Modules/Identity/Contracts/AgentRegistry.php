@@ -29,7 +29,16 @@ interface AgentRegistry
     /** Replaces the granted scope set. Fails on a revoked agent. */
     public function changeScopes(int $organizationId, string $identity, array $scopes, ?string $reason, int $actorUserId): array;
 
+    /** Hands accountability to another active member of the same organization. Fails on a revoked agent. Reason required. */
+    public function changeSponsor(int $organizationId, string $identity, int $sponsorUserId, string $reason, int $actorUserId): array;
+
     public function find(int $organizationId, string $identity): ?array;
+
+    /** The stable identity a key maps to in this organization (whether or not it is registered). */
+    public function identityFor(int $organizationId, string $agentKey): string;
+
+    /** All agents of the organization, oldest first, at most $limit (1-500). */
+    public function all(int $organizationId, int $limit = 200): array;
 
     /** Append-only lifecycle history, oldest first. Empty for an unknown agent. */
     public function history(int $organizationId, string $identity): array;

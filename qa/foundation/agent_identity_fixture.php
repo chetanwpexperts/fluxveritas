@@ -39,7 +39,7 @@ try {
     foreach ($cases as $i => $case) {
         $org = Organization::create(['name' => 'QA Agent '.$i, 'slug' => 'qa-agent-'.$i]);
         $people = [];
-        foreach (['owner', 'sponsor'] as $who) {
+        foreach (['owner', 'sponsor', 'alternate'] as $who) {
             $user = new User(['name' => 'qa', 'email' => 'qa-agent-'.$who.'-'.$i.'@example.com', 'password' => 'secure-password-123']);
             $user->organization_id = $org->id;
             $user->role = $who === 'owner' ? 'owner' : 'member';
@@ -69,6 +69,9 @@ try {
                     case 'sponsor_on':
                         $people['sponsor']->is_active = $op['op'] === 'sponsor_on';
                         $people['sponsor']->save();
+                        break;
+                    case 'responsor':
+                        $registry->changeSponsor($org->id, $identity, $people['alternate']->id, 'Synthetic reason.', $people['owner']->id);
                         break;
                     case 'reregister':
                         $register();

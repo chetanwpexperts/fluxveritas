@@ -50,6 +50,11 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/invitations/{id}/revoke',[\App\Http\Controllers\MembershipController::class,'revoke'])->whereNumber('id')->name('members.revoke');
         Route::post('/{id}/update',[\App\Http\Controllers\MembershipController::class,'update'])->whereNumber('id')->name('members.update');
     });
+    Route::middleware('throttle:10,1')->prefix('agents')->group(function(){
+        Route::get('/',[\App\Http\Controllers\AgentController::class,'index'])->name('agents.index');
+        Route::post('/{identity}/{action}',[\App\Http\Controllers\AgentController::class,'lifecycle'])->where(['identity'=>'[0-9a-f]{64}','action'=>'suspend|reinstate|revoke'])->name('agents.lifecycle');
+        Route::post('/{identity}/sponsor',[\App\Http\Controllers\AgentController::class,'sponsor'])->where('identity','[0-9a-f]{64}')->name('agents.sponsor');
+    });
     Route::middleware('throttle:10,1')->prefix('mcp')->group(function(){
         Route::get('/execution',[\App\Http\Controllers\McpExecutionController::class,'index'])->name('mcp.execution');
         Route::post('/{id}/permissions',[\App\Http\Controllers\McpExecutionController::class,'permissions'])->whereNumber('id')->name('mcp.permissions');

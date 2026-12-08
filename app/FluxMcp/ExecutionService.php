@@ -3,9 +3,13 @@ namespace App\FluxMcp;
 use App\Models\McpConnection;
 use App\Models\McpRun;
 use App\Models\User;
+use App\Modules\Governance\Contracts\AgentActionLedger;
+use App\Modules\Identity\Contracts\AgentRegistry;
 use Illuminate\Support\Facades\DB;
 final class ExecutionService {
-    public function __construct(private DiscoveryClient $client){}
+    public const AGENT_SCOPE='external.execute';
+    public function __construct(private DiscoveryClient $client,private AgentRegistry $agents,private AgentActionLedger $ledger){}
+    public static function agentKey(int $connectionId): string{return 'mcp-connection-'.$connectionId;}
     public function enabled(): bool{return (bool)config('fluxmcp.execution_enabled',false);}
     public function scoped(int $org){
         return McpRun::whereIn('mcp_connection_id',McpConnection::where('organization_id',$org)->select('id'));
@@ -16,7 +20,10 @@ final class ExecutionService {
         return (int)$user->organization_id;
     }
     private function digest(McpConnection $connection): string {
-        return hash('sha256',json_encode([$connection->endpoint,$connection->getRawOriginal('credential'),$connection->tools,$connection->allowed_tools],JSON_THROW_ON_ERROR));
+        $parts=[$connection->endpoint,$connection->getRawOriginal('credential'),$connection->tools,$connection->allowed_tools];
+        // Appended only when set, so digests of connections without an agent are unchanged.
+        if($connection->agent_identity!==null){$parts[]=$connection->agent_identity;}
+        return hash('sha256',json_encode($parts,JSON_THROW_ON_ERROR));
     }
     public function allowed(McpConnection $connection,string $tool): bool{
         return in_array($tool,$connection->allowed_tools??[],true)&&in_array($tool,$connection->tools['names']??[],true);
@@ -27,8 +34,11 @@ final class ExecutionService {
         try{$decoded=json_decode($arguments,false,16,JSON_THROW_ON_ERROR);}
         catch(\JsonException){abort(422,'Arguments must be a JSON object.');}
         abort_unless($decoded instanceof \stdClass,422,'Arguments must be a JSON object.');
-        return DB::transaction(function()use($org,$user,$id,$tool,$decoded){
+        abort_unless($this->allowed(McpConnection::where('organization_id',$org)->findOrFail($id),$tool),403,'Tool not authorized.');
+        $agent=$this->ensureAgent($org,$id,$user);
+        return DB::transaction(function()use($org,$user,$id,$tool,$decoded,$agent){
             $connection=McpConnection::where('organization_id',$org)->lockForUpdate()->findOrFail($id);
+            if($connection->agent_identity===null){$connection->update(['agent_identity'=>$agent]);}
             abort_unless($this->allowed($connection,$tool),403,'Tool not authorized.');
             abort_if(McpRun::where('mcp_connection_id',$id)->whereIn('status',['awaiting_approval','running'])->count()>=10,429,'Too many pending runs.');
             return McpRun::create(['mcp_connection_id'=>$id,'tool'=>$tool,'arguments'=>json_encode($decoded,JSON_THROW_ON_ERROR),
@@ -51,6 +61,12 @@ final class ExecutionService {
         });
         if(!$prepared){return;}
         [$connection,$run]=$prepared;
+        if($connection->agent_identity!==null){
+            // Recorded before any external call; a denied decision means nothing is sent.
+            $entry=$this->ledger->attempt($org,$connection->agent_identity,self::AGENT_SCOPE,'mcp.tool_call','mcp_run',(int)$run->id,(int)$user->id);
+            $run->update(['ledger_sequence'=>$entry['sequence']]);
+            if($entry['decision']!=='allowed'){$run->update(['status'=>'cancelled','finished_at'=>now()]);return;}
+        }
         // Never automatically retry an external call. A transport failure may have applied side effects.
         try{
             $current=McpConnection::where('organization_id',$org)->findOrFail($connection->id);
@@ -62,5 +78,23 @@ final class ExecutionService {
         }catch(\Throwable){
             $run->update(['status'=>'outcome_unknown','finished_at'=>now()]);
         }
+    }
+    /**
+     * Every connection acts as its own agent identity (kind mcp_client, scope
+     * external.execute), registered on first use with the requesting owner as sponsor.
+     * Done outside the run transaction so the organization lock taken by registration
+     * never nests inside a connection lock.
+     */
+    private function ensureAgent(int $org,int $connectionId,User $user): string{
+        $identity=$this->agents->identityFor($org,self::agentKey($connectionId));
+        if($this->agents->find($org,$identity)===null){
+            try{
+                $this->agents->register($org,self::agentKey($connectionId),'MCP connection #'.$connectionId,'mcp_client',[self::AGENT_SCOPE],(int)$user->id,(int)$user->id);
+            }catch(\LogicException $e){
+                // A concurrent first request registered it; anything else is a real failure.
+                if($this->agents->find($org,$identity)===null){throw $e;}
+            }
+        }
+        return $identity;
     }
 }

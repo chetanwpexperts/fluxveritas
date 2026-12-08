@@ -10,7 +10,7 @@ SEED = 8101
 SCOPES = ("evidence.read", "claims.read", "claims.write", "decisions.read", "goals.read",
           "reports.read", "automation.propose", "external.execute")
 OPS = ("suspend", "reinstate", "revoke", "scopes", "scopes", "sponsor_off", "sponsor_on",
-       "check", "check", "check", "check", "reregister")
+       "check", "check", "check", "check", "reregister", "responsor")
 TRANSITIONS = {"suspend": ({"active"}, "suspended", "suspended"),
                "reinstate": ({"suspended"}, "active", "reinstated"),
                "revoke": ({"active", "suspended"}, "revoked", "revoked")}
@@ -27,6 +27,8 @@ def plan(seed=SEED):
                                              {"op": "reregister"}, {"op": "check", "scope": "claims.read"}]},
         {"scopes": ["reports.read"], "ops": [{"op": "sponsor_off"}, {"op": "check", "scope": "reports.read"},
                                               {"op": "sponsor_on"}, {"op": "check", "scope": "reports.read"}]},
+        {"scopes": ["reports.read"], "ops": [{"op": "sponsor_off"}, {"op": "responsor"}, {"op": "check", "scope": "reports.read"},
+                                              {"op": "revoke"}, {"op": "responsor"}]},
         {"scopes": ["claims.read", "claims.read"], "ops": [{"op": "scopes", "scopes": ["claims.write", "evidence.read", "claims.write"]},
                                                             {"op": "check", "scope": "claims.read"},
                                                             {"op": "check", "scope": "claims.write"}]},
@@ -49,7 +51,10 @@ def plan(seed=SEED):
 def expected(case):
     status = "active"
     scopes = sorted(set(case["scopes"]))
-    sponsor_active = True
+    # Two people can sponsor: the original sponsor and an alternate. sponsor_off/on only
+    # ever toggles the original, so handing over to the alternate restores authority.
+    people = {"sponsor": True, "alternate": True}
+    current = "sponsor"
     events = ["registered"]
     steps = []
     for op in case["ops"]:
@@ -69,17 +74,21 @@ def expected(case):
                 scopes = sorted(set(op["scopes"]))
                 events.append("scopes_changed")
                 steps.append({"ok": True})
-        elif kind == "sponsor_off":
-            sponsor_active = False
+        elif kind in ("sponsor_off", "sponsor_on"):
+            people["sponsor"] = kind == "sponsor_on"
             steps.append({"ok": True})
-        elif kind == "sponsor_on":
-            sponsor_active = True
-            steps.append({"ok": True})
+        elif kind == "responsor":
+            if status == "revoked":
+                steps.append({"ok": False})
+            else:
+                current = "alternate"
+                events.append("sponsor_changed")
+                steps.append({"ok": True})
         elif kind == "reregister":
             # A key is never reusable in the same organization, whatever its status.
             steps.append({"ok": False})
         elif kind == "check":
-            steps.append({"permits": status == "active" and sponsor_active and op["scope"] in scopes})
+            steps.append({"permits": status == "active" and people[current] and op["scope"] in scopes})
     return {"steps": steps, "status": status, "scopes": scopes, "events": events}
 
 

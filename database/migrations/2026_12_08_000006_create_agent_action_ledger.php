@@ -28,7 +28,7 @@ return new class extends Migration {
             $table->char('previous_hash', 64);
             $table->char('entry_hash', 64);
             $table->unique(['organization_id', 'sequence']);
-            $table->index(['organization_id', 'agent_identity', 'sequence']);
+            $table->index(['organization_id', 'agent_identity', 'sequence'], 'agent_action_ledger_agent_index');
         });
     }
 

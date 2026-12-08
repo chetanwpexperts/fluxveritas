@@ -72,6 +72,37 @@ final class DatabaseAgentRegistry implements AgentRegistry
         });
     }
 
+    public function changeSponsor(int $organizationId, string $identity, int $sponsorUserId, string $reason, int $actorUserId): array
+    {
+        $reason = AgentPolicy::normalizeReason($reason, true);
+        return DB::transaction(function () use ($organizationId, $identity, $sponsorUserId, $reason, $actorUserId) {
+            $row = $this->lockedRow($organizationId, $identity);
+            if ($row->status === 'revoked') {
+                throw new \LogicException('Cannot change the sponsor of a revoked agent');
+            }
+            if (!$this->sponsorActive($organizationId, $sponsorUserId)) {
+                throw new \InvalidArgumentException('Sponsor must be an active member of the organization');
+            }
+            DB::table('agent_identities')->where('id', $row->id)->update(['sponsor_user_id' => $sponsorUserId, 'updated_at' => now()->utc()]);
+            $this->record((int) $row->id, $organizationId, 'sponsor_changed', $row->status, $this->scopes($row->scopes), $reason, $actorUserId);
+            return $this->find($organizationId, $identity);
+        });
+    }
+
+    public function identityFor(int $organizationId, string $agentKey): string
+    {
+        return AgentPolicy::identity($organizationId, $agentKey);
+    }
+
+    public function all(int $organizationId, int $limit = 200): array
+    {
+        if ($limit < 1 || $limit > 500) {
+            throw new \InvalidArgumentException('Invalid agent list limit');
+        }
+        return DB::table('agent_identities')->where('organization_id', $organizationId)->orderBy('id')->limit($limit)
+            ->pluck('identity')->map(fn ($identity) => $this->find($organizationId, $identity))->all();
+    }
+
     public function find(int $organizationId, string $identity): ?array
     {
         $row = $this->row($organizationId, $identity);
