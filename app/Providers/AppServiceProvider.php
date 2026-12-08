@@ -16,6 +16,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Modules\Claims\Contracts\ClaimGraph::class, \App\Modules\Claims\Infrastructure\DatabaseClaimGraph::class);
         $this->app->bind(\App\Modules\Reliability\Contracts\ClaimReliability::class, \App\Modules\Reliability\Infrastructure\DatabaseClaimReliability::class);
         $this->app->bind(\App\Modules\Adjudication\Contracts\ContradictionAdjudication::class, \App\Modules\Adjudication\Infrastructure\DatabaseContradictionAdjudication::class);
+        $this->app->bind(\App\Modules\Temporal\Contracts\HistoricalTruth::class, \App\Modules\Temporal\Infrastructure\DatabaseHistoricalTruth::class);
         $this->app->bind(\App\Modules\Events\Contracts\EventConsumer::class, \App\Modules\Events\Infrastructure\EventReceiptConsumer::class);
         $this->app->bind(\App\Modules\Events\Contracts\BusinessEventRecorder::class, \App\Modules\Events\Infrastructure\DatabaseBusinessEventRecorder::class);
         $this->app->bind(\App\Modules\Goals\Contracts\GoalMeasurementReader::class, \App\Modules\Goals\Infrastructure\DatabaseGoalMeasurementReader::class);
