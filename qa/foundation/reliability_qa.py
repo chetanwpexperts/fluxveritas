@@ -59,13 +59,25 @@ def expected(case):
     links = case["links"]
     if not links:
         return {"coverage": "insufficient", "freshness": "unknown", "verification_state": "unknown"}
+    # Resolve each link to the identity marker it actually shares evidence with, following
+    # duplicate_of chains of any depth (a duplicate of a duplicate still names the same
+    # underlying evidence identity, captured once at its original age_days).
+    identity_of = []
+    age_of_identity = {}
+    for i, link in enumerate(links):
+        if "duplicate_of" in link:
+            identity = identity_of[link["duplicate_of"]]
+        else:
+            identity = i
+            age_of_identity[identity] = link["age_days"]
+        identity_of.append(identity)
     distinct_supports = set()
     min_age = None
     for i, link in enumerate(links):
-        key = link["duplicate_of"] if "duplicate_of" in link else i
+        identity = identity_of[i]
         if link["relationship"] == "supports":
-            distinct_supports.add(key)
-        age = links[key]["age_days"] if "duplicate_of" in link else link["age_days"]
+            distinct_supports.add(identity)
+        age = age_of_identity[identity]
         if min_age is None or age < min_age:
             min_age = age
     coverage = "insufficient" if not distinct_supports else ("single_source" if len(distinct_supports) == 1 else "multi_source")

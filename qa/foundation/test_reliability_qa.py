@@ -17,6 +17,18 @@ class ReliabilityTests(unittest.TestCase):
         ]}
         self.assertEqual("single_source", expected(case)["coverage"])
 
+    def test_duplicate_of_a_duplicate_resolves_to_the_same_original_identity(self):
+        # A chain (link 2 duplicates link 1, which itself duplicates link 0) must collapse
+        # to a single distinct identity, at link 0's original age, not link 1's index.
+        case = {"links": [
+            {"relationship": "supports", "age_days": 93},
+            {"relationship": "supports", "age_days": 93, "duplicate_of": 0},
+            {"relationship": "supports", "age_days": 93, "duplicate_of": 1},
+        ]}
+        result = expected(case)
+        self.assertEqual("single_source", result["coverage"])
+        self.assertEqual("stale", result["freshness"])
+
     def test_two_distinct_supports_is_multi_source(self):
         case = {"links": [
             {"relationship": "supports", "age_days": 10},
