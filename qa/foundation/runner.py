@@ -157,6 +157,7 @@ def main():
     reliability_report = {"status":"BLOCKED"}
     adjudication_report = {"status":"BLOCKED"}
     temporal_report = {"status":"BLOCKED"}
+    explanation_report = {"status":"BLOCKED"}
     try:
         with isolated_app(root, inventory=inventory, laboratory=laboratory, browser_context=browser_context) as (port, base):
             generated, metadata = generate(inventory)
@@ -188,6 +189,8 @@ def main():
             adjudication_report = run_adjudication(**browser_context)
             from temporal_qa import run_temporal
             temporal_report = run_temporal(**browser_context)
+            from explanation_qa import run_explanation
+            explanation_report = run_explanation(**browser_context)
     except (RuntimeError, OSError, KeyError, subprocess.SubprocessError, ValueError):
         completed = {r["id"] for r in results}
         results.extend({"id": s.id, "status": Status.BLOCKED.value, "reason": "isolated_environment_unavailable"}
@@ -210,8 +213,9 @@ def main():
     report["reliability"] = reliability_report
     report["adjudication"] = adjudication_report
     report["temporal"] = temporal_report
+    report["explanation"] = explanation_report
     print(json.dumps(report, indent=2))
-    return 0 if temporal_report["status"] == "PASS" and adjudication_report["status"] == "PASS" and reliability_report["status"] == "PASS" and mutation_report["status"] == "PASS" and chaos_report["status"] == "PASS" and performance_report["status"] == "PASS" and security_report["status"] == "PASS" and ai_report["status"] == "PASS" and business_report["status"] == "PASS" and model_report["status"] == "PASS" and api_report["status"] == "PASS" and browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
+    return 0 if explanation_report["status"] == "PASS" and temporal_report["status"] == "PASS" and adjudication_report["status"] == "PASS" and reliability_report["status"] == "PASS" and mutation_report["status"] == "PASS" and chaos_report["status"] == "PASS" and performance_report["status"] == "PASS" and security_report["status"] == "PASS" and ai_report["status"] == "PASS" and business_report["status"] == "PASS" and model_report["status"] == "PASS" and api_report["status"] == "PASS" and browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
