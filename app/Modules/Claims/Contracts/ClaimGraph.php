@@ -34,4 +34,11 @@ interface ClaimGraph
      * if distinguishing "claim missing" from "claim has no evidence" matters).
      */
     public function evidenceLinks(int $organizationId, string $identity): array;
+
+    /**
+     * The claim's internal numeric row id, for callers in other modules that need a
+     * stable foreign-key reference to this specific claim (e.g. an adjudication record).
+     * Null if the claim does not exist for this organization. Never exposed to end users.
+     */
+    public function rowId(int $organizationId, string $identity): ?int;
 }

@@ -155,6 +155,7 @@ def main():
     chaos_report = {"status":"BLOCKED"}
     mutation_report = {"status":"BLOCKED"}
     reliability_report = {"status":"BLOCKED"}
+    adjudication_report = {"status":"BLOCKED"}
     try:
         with isolated_app(root, inventory=inventory, laboratory=laboratory, browser_context=browser_context) as (port, base):
             generated, metadata = generate(inventory)
@@ -182,6 +183,8 @@ def main():
             mutation_report = run_mutations(**browser_context)
             from reliability_qa import run_reliability
             reliability_report = run_reliability(**browser_context)
+            from adjudication_qa import run_adjudication
+            adjudication_report = run_adjudication(**browser_context)
     except (RuntimeError, OSError, KeyError, subprocess.SubprocessError, ValueError):
         completed = {r["id"] for r in results}
         results.extend({"id": s.id, "status": Status.BLOCKED.value, "reason": "isolated_environment_unavailable"}
@@ -202,8 +205,9 @@ def main():
     report["chaos"] = chaos_report
     report["mutation"] = mutation_report
     report["reliability"] = reliability_report
+    report["adjudication"] = adjudication_report
     print(json.dumps(report, indent=2))
-    return 0 if reliability_report["status"] == "PASS" and mutation_report["status"] == "PASS" and chaos_report["status"] == "PASS" and performance_report["status"] == "PASS" and security_report["status"] == "PASS" and ai_report["status"] == "PASS" and business_report["status"] == "PASS" and model_report["status"] == "PASS" and api_report["status"] == "PASS" and browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
+    return 0 if adjudication_report["status"] == "PASS" and reliability_report["status"] == "PASS" and mutation_report["status"] == "PASS" and chaos_report["status"] == "PASS" and performance_report["status"] == "PASS" and security_report["status"] == "PASS" and ai_report["status"] == "PASS" and business_report["status"] == "PASS" and model_report["status"] == "PASS" and api_report["status"] == "PASS" and browser_report["status"] == "PASS" and laboratory["status"] == "PASS" and inventory["status"] == "DISCOVERED" and generation["status"] == "GENERATED" and not generation["missing_policy_routes"] and len(results) == len(planned) and all(r["status"] == Status.PASS.value for r in results) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -151,4 +151,18 @@ final class ClaimGraphTest extends TestCase
         $bogus = \App\Modules\Claims\Domain\ClaimIdentity::identity($u->organization_id, 'project', 999, 'never_opened');
         self::assertSame([], $graph->evidenceLinks($u->organization_id, $bogus));
     }
+
+    public function test_row_id_is_stable_tenant_scoped_and_null_for_unknown(): void
+    {
+        $a = $this->user('a');
+        $b = $this->user('b');
+        $graph = app(ClaimGraph::class);
+        $claim = $graph->open($a->organization_id, 'project', 5, 'delivery_risk', 'At risk of slipping.', $a->id);
+        $id = $graph->rowId($a->organization_id, $claim['identity']);
+        self::assertIsInt($id);
+        self::assertSame($id, $graph->rowId($a->organization_id, $claim['identity']));
+        self::assertNull($graph->rowId($b->organization_id, $claim['identity']));
+        $bogus = \App\Modules\Claims\Domain\ClaimIdentity::identity($a->organization_id, 'project', 999, 'never_opened');
+        self::assertNull($graph->rowId($a->organization_id, $bogus));
+    }
 }
