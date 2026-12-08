@@ -107,6 +107,18 @@ final class DatabaseClaimGraph implements ClaimGraph
         return $row ? $this->hydrate($row) : null;
     }
 
+    public function evidenceLinks(int $organizationId, string $identity): array
+    {
+        $row = $this->row($organizationId, $identity);
+        if (!$row) {
+            return [];
+        }
+        return DB::table('claim_evidence_links')->where('claim_id', $row->id)->orderBy('id')
+            ->get(['evidence_identity', 'relationship', 'created_at'])
+            ->map(fn ($r) => ['evidence_identity' => $r->evidence_identity, 'relationship' => $r->relationship, 'created_at' => $r->created_at])
+            ->all();
+    }
+
     private function validatedStatement(string $statement): string
     {
         $statement = trim($statement);

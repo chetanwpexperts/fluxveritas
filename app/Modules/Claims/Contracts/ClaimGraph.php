@@ -26,4 +26,12 @@ interface ClaimGraph
 
     /** Full tenant-scoped claim graph: current statement, lifecycle status, evidence counts and revision history. */
     public function find(int $organizationId, string $identity): ?array;
+
+    /**
+     * Raw evidence links for a claim: each entry is
+     * ['evidence_identity'=>string, 'relationship'=>string, 'created_at'=>string].
+     * Returns an empty array for an unknown claim (callers should check find() first
+     * if distinguishing "claim missing" from "claim has no evidence" matters).
+     */
+    public function evidenceLinks(int $organizationId, string $identity): array;
 }

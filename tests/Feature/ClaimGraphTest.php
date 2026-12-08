@@ -130,4 +130,25 @@ final class ClaimGraphTest extends TestCase
         $bogus = \App\Modules\Claims\Domain\ClaimIdentity::identity($u->organization_id, 'project', 999, 'never_opened');
         self::assertNull(app(ClaimGraph::class)->find($u->organization_id, $bogus));
     }
+
+    public function test_evidence_links_lists_entries_in_insertion_order_and_is_empty_for_unknown_claim(): void
+    {
+        $u = $this->user('a');
+        $graph = app(ClaimGraph::class);
+        $evidenceService = app(EvidenceProvenance::class);
+        $claim = $graph->open($u->organization_id, 'project', 5, 'delivery_risk', 'At risk of slipping.', $u->id);
+        self::assertSame([], $graph->evidenceLinks($u->organization_id, $claim['identity']));
+        $first = $evidenceService->captureBusinessEvent($u->organization_id, $this->event($u->organization_id, 7));
+        $second = $evidenceService->captureBusinessEvent($u->organization_id, $this->event($u->organization_id, 8));
+        $graph->linkEvidence($u->organization_id, $claim['identity'], $first['identity'], 'supports', $u->id);
+        $graph->linkEvidence($u->organization_id, $claim['identity'], $second['identity'], 'contradicts', $u->id);
+        $links = $graph->evidenceLinks($u->organization_id, $claim['identity']);
+        self::assertCount(2, $links);
+        self::assertSame($first['identity'], $links[0]['evidence_identity']);
+        self::assertSame('supports', $links[0]['relationship']);
+        self::assertSame($second['identity'], $links[1]['evidence_identity']);
+        self::assertSame('contradicts', $links[1]['relationship']);
+        $bogus = \App\Modules\Claims\Domain\ClaimIdentity::identity($u->organization_id, 'project', 999, 'never_opened');
+        self::assertSame([], $graph->evidenceLinks($u->organization_id, $bogus));
+    }
 }
