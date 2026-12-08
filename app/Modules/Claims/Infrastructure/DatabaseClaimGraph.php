@@ -119,6 +119,12 @@ final class DatabaseClaimGraph implements ClaimGraph
             ->all();
     }
 
+    public function rowId(int $organizationId, string $identity): ?int
+    {
+        $row = $this->row($organizationId, $identity);
+        return $row ? (int) $row->id : null;
+    }
+
     private function validatedStatement(string $statement): string
     {
         $statement = trim($statement);
