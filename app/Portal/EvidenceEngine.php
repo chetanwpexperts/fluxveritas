@@ -1,12 +1,13 @@
 <?php
 namespace App\Portal;
 use App\Models\User;
+use App\Modules\Evidence\Contracts\ObservationProvenance;
 use App\FluxIntelligence\EventFeed;
 use Illuminate\Support\Facades\DB;
 
 /** Deterministic findings, never inferred employee performance or causation. */
 final class EvidenceEngine {
-    public function __construct(private ProjectAccess $access,private EventFeed $feed){}
+    public function __construct(private ProjectAccess $access,private EventFeed $feed,private ObservationProvenance $provenance){}
     public function scan(User $user): array {
         abort_unless($user->is_active&&$user->organization_id,403);
         $org=(int)$user->organization_id;
@@ -21,7 +22,7 @@ final class EvidenceEngine {
             $findings[]=$this->finding('overdue_tasks','Review overdue project tasks','attention',$count,
                 'Open tasks in accessible active projects with due dates before '.$today.' UTC.',
                 'Review deadlines, blockers and scope with the project team. Do not infer individual performance from overdue counts.',
-                'tasks',$records->map(fn($r)=>['reference'=>'Task #'.$r->id,'label'=>$r->title,'detail'=>'Due '.$r->due_date,'url'=>route('projects.show',$r->project_id)])->all());
+                'tasks',$records->map(fn($r)=>['identity'=>['record_id'=>(int)$r->id],'reference'=>'Task #'.$r->id,'label'=>$r->title,'detail'=>'Due '.$r->due_date,'url'=>route('projects.show',$r->project_id)])->all());
         }
         if($user->role==='owner'){
             $connections=DB::table('tool_connections')->where('organization_id',$org);
@@ -34,7 +35,7 @@ final class EvidenceEngine {
                 $findings[]=$this->finding('sync_failures','Review failed integrations','attention',$count,
                     'Latest retained run (highest run ID) for each polling connection is failed.',
                     'Inspect connection status, credentials and provider availability. Imported activity may be incomplete; failure is not proof of a provider outage.',
-                    'sync_runs',$records->map(fn($r)=>['reference'=>'Run #'.$r->id,'label'=>$r->driver.' — '.$r->resource,'detail'=>'Created '.$r->created_at,'url'=>route('tools.detail',$r->connection_id)])->all());
+                    'sync_runs',$records->map(fn($r)=>['identity'=>['record_id'=>(int)$r->id],'reference'=>'Run #'.$r->id,'label'=>$r->driver.' — '.$r->resource,'detail'=>'Created '.$r->created_at,'url'=>route('tools.detail',$r->connection_id)])->all());
             }
             $unverified=(clone $connections)->whereNull('last_synced_at');
             $count=(clone $unverified)->count();
@@ -43,7 +44,7 @@ final class EvidenceEngine {
                 $findings[]=$this->finding('unverified_connections','Verify data sources','coverage',$count,
                     'Polling connections without a recorded successful sync since their current configuration was saved.',
                     'Run an authorized verification sync before relying on imported activity.',
-                    'tool_connections',$records->map(fn($r)=>['reference'=>'Connection #'.$r->id,'label'=>$r->driver.' — '.$r->resource,'detail'=>'No recorded successful sync','url'=>route('tools.detail',$r->id)])->all());
+                    'tool_connections',$records->map(fn($r)=>['identity'=>['record_id'=>(int)$r->id],'reference'=>'Connection #'.$r->id,'label'=>$r->driver.' — '.$r->resource,'detail'=>'No recorded successful sync','url'=>route('tools.detail',$r->id)])->all());
             }
             $pending=DB::table('workflow_runs as w')->join('workflows as f','f.id','=','w.workflow_id')->join('business_rules as r','r.id','=','f.business_rule_id')
                 ->where('r.organization_id',$org)->where('w.status','awaiting_approval');
@@ -53,7 +54,7 @@ final class EvidenceEngine {
                 $findings[]=$this->finding('pending_approvals','Review outstanding decisions','attention',$count,
                     'Internal workflow runs currently awaiting owner approval.',
                     'Review the originating alert and approve or reject only after checking the business context.',
-                    'workflow_runs',$records->map(fn($r)=>['reference'=>'Run #'.$r->id,'label'=>$r->name,'detail'=>'Created '.$r->created_at,'url'=>route('workflows.index')])->all());
+                    'workflow_runs',$records->map(fn($r)=>['identity'=>['record_id'=>(int)$r->id],'reference'=>'Run #'.$r->id,'label'=>$r->name,'detail'=>'Created '.$r->created_at,'url'=>route('workflows.index')])->all());
             }
         }
         if(Permissions::allows($user,'analytics.read')){
@@ -68,11 +69,20 @@ final class EvidenceEngine {
                     'Observed events fell by at least half between two complete seven-day UTC windows; prior window contained at least 10 events.',
                     'Check source coverage, synchronization and expected activity. This comparison does not establish a business slowdown or reduced productivity.',
                     'event_feed',[
-                        ['reference'=>'Previous window','label'=>$previousStart->toDateString().' to '.$currentStart->copy()->subDay()->toDateString(),'detail'=>$previous.' observed events','url'=>route('intelligence.index',['days'=>30])],
-                        ['reference'=>'Latest complete window','label'=>$currentStart->toDateString().' to '.$end->copy()->subDay()->toDateString(),'detail'=>$current.' observed events','url'=>route('intelligence.index',['days'=>30])],
+                        ['identity'=>['start'=>$previousStart->toDateString(),'end'=>$currentStart->toDateString()],'reference'=>'Previous window','label'=>$previousStart->toDateString().' to '.$currentStart->copy()->subDay()->toDateString(),'detail'=>$previous.' observed events','url'=>route('intelligence.index',['days'=>30])],
+                        ['identity'=>['start'=>$currentStart->toDateString(),'end'=>$end->toDateString()],'reference'=>'Latest complete window','label'=>$currentStart->toDateString().' to '.$end->copy()->subDay()->toDateString(),'detail'=>$current.' observed events','url'=>route('intelligence.index',['days'=>30])],
                     ]);
             }
         }
+        foreach($findings as &$finding){
+            foreach($finding['records'] as &$record){
+                $record['provenance']=$this->provenance->describe($org,$finding['source'],$record['identity'],
+                    $record['label'],$record['detail'],\DateTimeImmutable::createFromInterface($now));
+                unset($record['identity']);
+            }
+            unset($record);
+        }
+        unset($finding);
         return ['generated_at'=>$now->toIso8601String(),'findings'=>$findings];
     }
     private function finding(string $key,string $title,string $category,int $count,string $method,string $recommendation,string $source,array $records): array {

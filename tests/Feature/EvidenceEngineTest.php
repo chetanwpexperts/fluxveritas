@@ -36,6 +36,14 @@ class EvidenceEngineTest extends TestCase {
         DB::table('projects')->where('id',$id)->update(['status'=>'archived']);
         $this->get('/evidence')->assertDontSee('Overdue local task');
         $this->actingAs($foreign)->get('/evidence')->assertOk()->assertSee('foreign/private')->assertDontSee('Overdue local task')->assertDontSee('local/repo');
+        $engine=app(\App\Portal\EvidenceEngine::class);
+        $local=$engine->scan($owner);
+        $other=$engine->scan($foreign);
+        $aRecord=collect($local['findings'])->firstWhere('key','unverified_connections')['records'][0]['provenance'];
+        $bRecord=collect($other['findings'])->firstWhere('key','unverified_connections')['records'][0]['provenance'];
+        $this->assertNotSame($aRecord['evidence_id'],$bRecord['evidence_id']);
+        $this->assertSame('not_independently_verified',$aRecord['verification']);
+        $this->actingAs($owner)->get('/evidence')->assertOk()->assertSee($aRecord['evidence_id'])->assertDontSee($bRecord['evidence_id']);
         Http::assertNothingSent();
     }
     public function test_activity_comparison_uses_complete_days_and_permission(): void{
