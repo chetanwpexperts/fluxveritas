@@ -8,7 +8,8 @@
 <div class="command-heading"><div><p class="eyebrow">{{ $finding['category']==='coverage'?'Data coverage review':'Operational attention' }}</p><h2>{{ $finding['title'] }}</h2></div><div class="metric-number">{{ number_format($finding['count']) }}</div></div>
 <h3>Why this finding appeared</h3><p>{{ $finding['method'] }}</p>
 <h3>Supporting evidence</h3><p class="muted">Source: {{ $finding['source'] }} · Up to 10 supporting records or aggregate comparisons.</p>
-@foreach($finding['records'] as $record)<p><a href="{{ $record['url'] }}">{{ $record['label'] }}</a> · {{ $record['reference'] }}<br><small>{{ $record['detail'] }}</small></p>@endforeach
+@foreach($finding['records'] as $record)<p><a href="{{ $record['url'] }}">{{ $record['label'] }}</a> · {{ $record['reference'] }}<br><small>{{ $record['detail'] }}</small></p>
+<details><summary>Evidence provenance</summary><p class="muted">{{ $record['provenance']['classification']==='recorded_aggregate'?'Recorded aggregate':'Recorded observation' }} · Not independently verified · Observed {{ $record['provenance']['observed_at'] }}</p><p>Evidence ID: <code style="overflow-wrap:anywhere">{{ $record['provenance']['evidence_id'] }}</code><br>Content fingerprint: <code style="overflow-wrap:anywhere">{{ $record['provenance']['content_sha256'] }}</code></p></details>@endforeach
 <h3>Recommended next step</h3><p>{{ $finding['recommendation'] }}</p>
 @if(auth()->user()->role==='owner')<details><summary>Record a business decision</summary><form method="post" action="{{ route('memory.create') }}">@csrf
 <input type="hidden" name="finding_key" value="{{ $finding['key'] }}">

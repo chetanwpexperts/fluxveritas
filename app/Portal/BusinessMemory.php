@@ -16,7 +16,7 @@ final class BusinessMemory {
         $finding=collect($scan['findings'])->firstWhere('key',$key);
         // Retain evidence descriptors, never absolute URLs or credentials.
         if($finding!==null){
-            $finding['records']=array_map(fn($r)=>array_intersect_key($r,array_flip(['reference','label','detail'])),$finding['records']);
+            $finding['records']=array_map(fn($r)=>array_intersect_key($r,array_flip(['reference','label','detail','provenance'])),$finding['records']);
         }
         return ['schema'=>1,'generated_at'=>$scan['generated_at'],'finding'=>$finding];
     }
