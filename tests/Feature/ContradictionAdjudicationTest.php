@@ -132,6 +132,19 @@ final class ContradictionAdjudicationTest extends TestCase
         self::assertFalse($history[1]['superseded']);
     }
 
+    public function test_resolve_remains_valid_after_revise_without_relinking_evidence(): void
+    {
+        $u = $this->user('a');
+        $claim = $this->contestedClaim($u);
+        $claims = app(ClaimGraph::class);
+        $service = app(ContradictionAdjudication::class);
+        $claims->revise($u->organization_id, $claim['identity'], 'Revised statement, same evidence.', $u->id);
+        $result = $service->resolve($u->organization_id, $claim['identity'], 'supported', 'Still holds after revision.', $u->id);
+        self::assertSame('supported', $result['resolution']);
+        self::assertSame(2, $result['claim_version']);
+        self::assertFalse($result['superseded']);
+    }
+
     public function test_tenant_isolation(): void
     {
         $a = $this->user('a');

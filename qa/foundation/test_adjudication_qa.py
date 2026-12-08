@@ -42,6 +42,15 @@ class AdjudicationTests(unittest.TestCase):
         self.assertFalse(result["history"][0]["superseded"])  # same version as current, both count as "current version"
         self.assertFalse(result["history"][1]["superseded"])
 
+    def test_resolve_remains_valid_after_revise_without_relinking_evidence(self):
+        # revise() does not touch claim_evidence_links, so a contested claim stays
+        # contested (and adjudicable) across a revision with no new evidence needed.
+        ops = [{"op": "contest"}, {"op": "revise"}, {"op": "resolve", "resolution": "supported"}]
+        result = expected({"ops": ops})
+        self.assertEqual([{"ok": True}, {"ok": True}, {"ok": True}], result["steps"])
+        self.assertEqual({"resolution": "supported"}, result["current"])
+        self.assertEqual([{"resolution": "supported", "claim_version": 2, "superseded": False}], result["history"])
+
     def test_missing_outputs_fail(self):
         self.assertTrue(all(r["status"] == "FAIL" for r in assess(plan(), {})))
 

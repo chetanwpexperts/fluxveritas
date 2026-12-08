@@ -35,7 +35,7 @@ def plan(seed=SEED):
                 ops.append({"op": "resolve", "resolution": rng.choice(RESOLUTIONS)})
             else:
                 ops.append({"op": "revise"})
-                contested = False
+                # contested is NOT reset here: evidence links survive a revision.
         cases.append({"ops": ops})
     return {"cases": cases}
 
@@ -51,7 +51,9 @@ def expected(case):
             steps.append({"ok": True})
         elif op["op"] == "revise":
             version += 1
-            contested = False
+            # revise() only changes the statement and bumps the version; it does not
+            # touch claim_evidence_links, so a claim that was contested stays contested
+            # (and therefore adjudicable) across a revision with no new evidence needed.
             steps.append({"ok": True})
         elif op["op"] == "resolve":
             if not contested:
