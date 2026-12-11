@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Modules\Governance\Contracts\AccessAudit::class, \App\Modules\Governance\Infrastructure\DatabaseAccessAudit::class);
         $this->app->bind(\App\Modules\Identity\Contracts\AgentRegistry::class, \App\Modules\Identity\Infrastructure\DatabaseAgentRegistry::class);
         $this->app->bind(\App\Modules\Governance\Contracts\AgentActionLedger::class, \App\Modules\Governance\Infrastructure\DatabaseAgentActionLedger::class);
+        $this->app->bind(\App\Modules\Governance\Contracts\PermissionGuard::class, \App\Modules\Governance\Infrastructure\DatabasePermissionGuard::class);
         $this->app->bind(\App\Modules\Events\Contracts\EventConsumer::class, \App\Modules\Events\Infrastructure\EventReceiptConsumer::class);
         $this->app->bind(\App\Modules\Events\Contracts\BusinessEventRecorder::class, \App\Modules\Events\Infrastructure\DatabaseBusinessEventRecorder::class);
         $this->app->bind(\App\Modules\Goals\Contracts\GoalMeasurementReader::class, \App\Modules\Goals\Infrastructure\DatabaseGoalMeasurementReader::class);
