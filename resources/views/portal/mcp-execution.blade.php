@@ -1,7 +1,7 @@
 @extends('portal.layout')
 @section('title','MCP execution')
 @section('content')
-<p><a href="{{ route('mcp.index') }}">Back to MCP connections</a></p>
+<p><a href="{{ route('mcp.index') }}">Back to MCP connections</a> · <a href="{{ route('agents.index') }}">Agent identities and action ledger</a></p>
 <section class="panel"><h1>Controlled MCP execution</h1><p>Remote tools may have side effects, even if their names imply read-only behavior. Use least-privilege credentials. Only send data you are authorized to share. Every request requires explicit approval and is never automatically retried.</p>
 @if(!$enabled)<p>Execution is disabled by the deployment operator.</p>@endif
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
@@ -22,7 +22,7 @@
 @endif
 <section class="panel"><h2>Execution history</h2>
 @forelse($runs as $run)
-<div class="record-divider"><strong>Run #{{ $run->id }} — {{ $run->tool }}</strong><p>Connection #{{ $run->mcp_connection_id }} · {{ $run->status }} · {{ $run->created_at }}</p>
+<div class="record-divider"><strong>Run #{{ $run->id }} — {{ $run->tool }}</strong><p>Connection #{{ $run->mcp_connection_id }} · {{ $run->status }} · {{ $run->created_at }}@if($run->ledger_sequence) · action ledger #{{ $run->ledger_sequence }}@endif</p>
 <p>Arguments:</p><pre class="wrapped-content">{{ $run->arguments }}</pre>
 @if($enabled&&$run->status==='awaiting_approval')<form method="post" action="{{ route('mcp.decide',$run->id) }}">@csrf<button name="approve" value="1">Approve and execute externally</button> <button name="approve" value="0">Reject</button></form>@endif
 @if($run->status==='outcome_unknown')<p>Remote effects may have occurred. Verify with the external service before creating another request.</p>@endif
