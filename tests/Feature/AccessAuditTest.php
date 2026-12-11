@@ -89,16 +89,19 @@ final class AccessAuditTest extends TestCase
             $audit->record($u->organization_id, $u->id, 'Not Valid', 'allowed');
             self::fail('Expected rejection of invalid permission');
         } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
         }
         try {
             $audit->record($u->organization_id, $u->id, 'analytics.read', 'maybe');
             self::fail('Expected rejection of invalid decision');
         } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
         }
         try {
             $audit->record($u->organization_id, $u->id, 'analytics.read', 'allowed', reason: str_repeat('a', 1001));
             self::fail('Expected rejection of an overlong reason');
         } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
         }
     }
 

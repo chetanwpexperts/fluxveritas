@@ -72,11 +72,13 @@ final class ContradictionAdjudicationTest extends TestCase
             $service->resolve($u->organization_id, $claim['identity'], 'maybe', 'Reviewed.', $u->id);
             self::fail('Expected rejection of invalid resolution');
         } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
         }
         try {
             $service->resolve($u->organization_id, $claim['identity'], 'supported', '  ', $u->id);
             self::fail('Expected rejection of empty rationale');
         } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
         }
     }
 
