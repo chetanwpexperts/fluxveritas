@@ -87,6 +87,7 @@
     "app/Models/WebhookSource.php": "LegacyPersistence",
     "app/Models/Workflow.php": "LegacyPersistence",
     "app/Models/WorkflowRun.php": "LegacyPersistence",
+    "app/Portal/AuditedPermission.php": "LegacyBusiness",
     "app/Portal/BusinessAssistant.php": "LegacyBusiness",
     "app/Portal/BusinessGoals.php": "LegacyBusiness",
     "app/Portal/BusinessMemory.php": "LegacyBusiness",
