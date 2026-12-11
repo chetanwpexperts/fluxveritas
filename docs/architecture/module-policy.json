@@ -23,6 +23,7 @@
     "app/FluxMcp/EndpointPolicy.php": "AgentInterop",
     "app/FluxMcp/ExecutionService.php": "AgentInterop",
     "app/Http/Controllers/AccountSecurityController.php": "Presentation",
+    "app/Http/Controllers/AgentController.php": "Presentation",
     "app/Http/Controllers/AiExecutionController.php": "Presentation",
     "app/Http/Controllers/AiSettingsController.php": "Presentation",
     "app/Http/Controllers/AutomationTemplateController.php": "Presentation",
