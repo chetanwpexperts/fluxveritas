@@ -37,6 +37,8 @@ class WorkflowTest extends TestCase {
         $this->assertSame(0,$engine->tick());
         $this->assertDatabaseCount('workflow_review_items',1);
         $this->assertSame('succeeded',$run->fresh()->status);
+        $this->actingAs($a)->get('/workflows')->assertOk()->assertSee('Private review')->assertSee('triggered by alert “Low activity”',false)
+            ->assertSee('Review: Private review',false)->assertDontSee('Workflow #'.$run->workflow_id);
         Http::assertNothingSent();
     }
     public function test_automatic_internal_action_and_rejection(): void {

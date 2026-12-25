@@ -21,7 +21,7 @@
 @if($analysis['entity_page']*10<$analysis['entity_count'])<a href="{{ route('executive.index',['entity_page'=>$analysis['entity_page']+1]) }}">Next entities</a>@endif
 </section>
 <section class="panel"><h2>Business goals</h2><p>Target met: {{ $brief['goal_statuses']['target_met'] }} · Past due: {{ $brief['goal_statuses']['past_due'] }} · Target gap: {{ $brief['goal_statuses']['below_target'] }} · Unknown or unverified: {{ $brief['goal_statuses']['unknown']+$brief['goal_statuses']['unverified_target'] }}</p>
-@forelse(array_slice($brief['goals'],0,8) as $goal)<p><a href="{{ route('goals.show',$goal['id']) }}">{{ $goal['title'] }}</a> · Observed {{ $goal['observed']??'Unknown' }} / target {{ $goal['target'] }} · {{ str_replace('_',' ',$goal['assessment']) }} · {{ str_replace('_',' ',$goal['coverage']) }} · Due {{ $goal['due'] }} UTC. <a href="{{ route('simulation.show',$goal['id']) }}">Compare scenarios</a></p>
+@forelse(array_slice($brief['goals'],0,8) as $goal)<p><a href="{{ route('goals.show',$goal['id']) }}">{{ $goal['title'] }}</a> · Observed {{ $goal['observed']??'Unknown' }} / target {{ $goal['target'] }} · {{ \App\Portal\BusinessGoals::assessmentLabel($goal['assessment']) }} · {{ str_replace('_',' ',$goal['coverage']) }} · Due {{ $goal['due'] }} UTC. <a href="{{ route('simulation.show',$goal['id']) }}">Compare scenarios</a></p>
 @empty<p>No active goals.</p>@endforelse
 <p><a href="{{ route('goals.index') }}">All business goals</a></p></section>
 <section class="panel"><h2>Statistical learning and risk signals</h2><p>{{ $brief['modeled_goals'] }} of {{ $analysis['goal_count'] }} active goals have an eligible historical baseline for anomaly scoring. At least 14 distinct eligible observation days are required.</p>

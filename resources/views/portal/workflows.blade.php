@@ -15,11 +15,11 @@
 @if($w->enabled)<form method="post" action="{{ route('workflows.disable',$w->id) }}">@csrf<button>Disable and cancel pending runs</button></form>@endif
 @empty<p>No workflows.</p>@endforelse
 <p>@if($workflows->previousPageUrl())<a href="{{ $workflows->previousPageUrl() }}">Previous</a>@endif @if($workflows->nextPageUrl())<a href="{{ $workflows->nextPageUrl() }}">Next</a>@endif</p></section>
-<section class="panel"><h2>Execution history</h2>@forelse($runs as $run)<p>Run #{{ $run->id }} · Workflow #{{ $run->workflow_id }} · Alert #{{ $run->business_alert_id }} · {{ $run->status }}</p>
+<section class="panel"><h2>Execution history</h2>@forelse($runs as $run)<p><strong>{{ $runLabels[$run->id]->workflow_name ?? ('Workflow #'.$run->workflow_id) }}</strong> · triggered by alert “{{ $runLabels[$run->id]->rule_name ?? ('#'.$run->business_alert_id) }}”@if(!empty($runLabels[$run->id]->alert_at)) at {{ $runLabels[$run->id]->alert_at }} UTC@endif · {{ str_replace('_',' ',$run->status) }} <small>(run #{{ $run->id }})</small></p>
 @if($run->status==='awaiting_approval')<form method="post" action="{{ route('workflows.decide',$run->id) }}">@csrf<button name="approve" value="1">Approve</button> <button name="approve" value="0">Reject</button></form>@endif
 @empty<p>No runs.</p>@endforelse
 <p>@if($runs->previousPageUrl())<a href="{{ $runs->previousPageUrl() }}">Previous</a>@endif @if($runs->nextPageUrl())<a href="{{ $runs->nextPageUrl() }}">Next</a>@endif</p></section>
-<section class="panel"><h2>Internal review queue</h2>@forelse($items as $item)<p>Review #{{ $item->id }} · Run #{{ $item->workflow_run_id }} · {{ $item->completed_at?'Completed':'Open' }}</p>
+<section class="panel"><h2>Internal review queue</h2>@forelse($items as $item)<p>Review: {{ $runLabels[$item->workflow_run_id]->workflow_name ?? ('Run #'.$item->workflow_run_id) }}@if(!empty($runLabels[$item->workflow_run_id]->rule_name)) — alert “{{ $runLabels[$item->workflow_run_id]->rule_name }}”@endif · {{ $item->completed_at?'Completed':'Open' }} <small>(review #{{ $item->id }})</small></p>
 @if(!$item->completed_at)<form method="post" action="{{ route('workflows.complete',$item->id) }}">@csrf<button>Mark reviewed</button></form>@endif
 @empty<p>No review items.</p>@endforelse
 <p>@if($items->previousPageUrl())<a href="{{ $items->previousPageUrl() }}">Previous</a>@endif @if($items->nextPageUrl())<a href="{{ $items->nextPageUrl() }}">Next</a>@endif</p></section>
