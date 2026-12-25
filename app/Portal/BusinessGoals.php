@@ -26,6 +26,14 @@ final class BusinessGoals {
         $now=now()->utc();
         return $this->reader->measure($org,$metric,\DateTimeImmutable::createFromInterface($now))+['captured_at'=>$now];
     }
+    /** Human-readable label for a stored assessment value (display only). */
+    public static function assessmentLabel(?string $assessment): string {
+        return match($assessment){
+            'target_met'=>'target met','below_target'=>'not met yet','past_due'=>'past due',
+            'unverified_target'=>'target met (unverified coverage)','unknown',null=>'unknown',
+            default=>str_replace('_',' ',$assessment),
+        };
+    }
     public function assess(BusinessGoal $goal,array $measurement): string {
         if($measurement['observed_value']===null){return 'unknown';}
         $met=$goal->direction==='at_most'?$measurement['observed_value']<=$goal->target:$measurement['observed_value']>=$goal->target;

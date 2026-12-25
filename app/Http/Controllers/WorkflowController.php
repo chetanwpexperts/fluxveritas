@@ -17,7 +17,11 @@ final class WorkflowController extends Controller {
         $workflows=Workflow::whereIn('business_rule_id',$rules->pluck('id'))->orderByDesc('id')->simplePaginate(25,['*'],'workflows_page')->withQueryString();
         $runs=$engine->scoped($org)->orderByDesc('id')->simplePaginate(25,['*'],'runs_page')->withQueryString();
         $items=DB::table('workflow_review_items')->whereIn('workflow_run_id',$engine->scoped($org)->select('id'))->orderByDesc('id')->simplePaginate(25,['*'],'items_page')->withQueryString();
-        return view('portal.workflows',compact('rules','workflows','runs','items'));
+        $runIds=$runs->getCollection()->pluck('id')->merge($items->getCollection()->pluck('workflow_run_id'))->unique()->values();
+        $runLabels=$runIds->isEmpty()?collect():DB::table('workflow_runs as r')->join('workflows as w','w.id','=','r.workflow_id')
+            ->leftJoin('business_alerts as a','a.id','=','r.business_alert_id')->leftJoin('business_rules as br',function($join)use($org){$join->on('br.id','=','a.business_rule_id')->where('br.organization_id','=',$org);})
+            ->whereIn('r.id',$runIds)->select('r.id','w.name as workflow_name','br.name as rule_name','a.created_at as alert_at')->get()->keyBy('id');
+        return view('portal.workflows',compact('rules','workflows','runs','items','runLabels'));
     }
     public function create(Request $request){
         $org=$this->org($request);

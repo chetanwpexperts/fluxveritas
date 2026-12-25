@@ -57,4 +57,10 @@ class BusinessGoalsTest extends TestCase {
         $point=BusinessGoalObservation::firstOrFail();
         $this->assertSame(0,$point->observed_value);$this->assertSame('partial_source',$point->coverage);$this->assertSame('unverified_target',$point->assessment);
     }
+    public function test_assessment_labels_are_human_readable(): void {
+        $this->assertSame('not met yet',\App\Portal\BusinessGoals::assessmentLabel('below_target'));
+        $this->assertSame('target met',\App\Portal\BusinessGoals::assessmentLabel('target_met'));
+        $this->assertSame('past due',\App\Portal\BusinessGoals::assessmentLabel('past_due'));
+        $this->assertSame('unknown',\App\Portal\BusinessGoals::assessmentLabel(null));
+    }
 }
