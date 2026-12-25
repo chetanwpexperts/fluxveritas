@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 final class MembershipController extends Controller {
     private function org(Request $request): int{
-        abort_unless(Permissions::allows($request->user(),'members.manage'),403);
+        app(\App\Portal\AuditedPermission::class)->enforce($request->user(),'members.manage');
         return (int)$request->user()->organization_id;
     }
     private function audit(int $org,?int $actor,string $action,int $subject,array $details=[]): void{
