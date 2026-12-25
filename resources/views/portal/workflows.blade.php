@@ -15,7 +15,7 @@
 @if($w->enabled)<form method="post" action="{{ route('workflows.disable',$w->id) }}">@csrf<button>Disable and cancel pending runs</button></form>@endif
 @empty<p>No workflows.</p>@endforelse
 <p>@if($workflows->previousPageUrl())<a href="{{ $workflows->previousPageUrl() }}">Previous</a>@endif @if($workflows->nextPageUrl())<a href="{{ $workflows->nextPageUrl() }}">Next</a>@endif</p></section>
-<section class="panel"><h2>Execution history</h2>@forelse($runs as $run)<p><strong>{{ $runLabels[$run->id]->workflow_name ?? ('Workflow #'.$run->workflow_id) }}</strong> · triggered by alert “{{ $runLabels[$run->id]->rule_name ?? ('#'.$run->business_alert_id) }}”@if(!empty($runLabels[$run->id]->alert_at)) at {{ $runLabels[$run->id]->alert_at }} UTC@endif · {{ str_replace('_',' ',$run->status) }} <small>(run #{{ $run->id }})</small></p>
+<section class="panel"><h2>Execution history</h2>@forelse($runs as $run)<p><strong>{{ $runLabels[$run->id]->workflow_name ?? ('Workflow #'.$run->workflow_id) }}</strong> · triggered by alert “{{ $runLabels[$run->id]->rule_name ?? ('#'.$run->business_alert_id) }}”@if(!empty($runLabels[$run->id]->alert_at)) at {{ $runLabels[$run->id]->alert_at }} UTC @endif · {{ str_replace('_',' ',$run->status) }} <small>(run #{{ $run->id }})</small></p>
 @if($run->status==='awaiting_approval')<form method="post" action="{{ route('workflows.decide',$run->id) }}">@csrf<button name="approve" value="1">Approve</button> <button name="approve" value="0">Reject</button></form>@endif
 @empty<p>No runs.</p>@endforelse
 <p>@if($runs->previousPageUrl())<a href="{{ $runs->previousPageUrl() }}">Previous</a>@endif @if($runs->nextPageUrl())<a href="{{ $runs->nextPageUrl() }}">Next</a>@endif</p></section>
