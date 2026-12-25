@@ -37,4 +37,15 @@ class ProjectWorkspaceTest extends TestCase {
         $this->actingAs($member)->get('/projects/'.$id)->assertNotFound();
         $this->post('/projects',['name'=>'Unauthorized'])->assertForbidden();
     }
+    public function test_creator_can_assign_task_immediately_and_sees_assignee_name(): void{
+        $org=Organization::create(['name'=>'C','slug'=>'c']);
+        $owner=$this->user($org,'owner','creator@example.com');$other=$this->user($org,'member','other-member@example.com');
+        $this->actingAs($owner)->post('/projects',['name'=>'Fresh project'])->assertRedirect();
+        $id=DB::table('projects')->value('id');
+        $this->assertDatabaseHas('project_members',['project_id'=>$id,'user_id'=>$owner->id]);
+        $this->assertDatabaseMissing('project_members',['project_id'=>$id,'user_id'=>$other->id]);
+        $this->post('/projects/'.$id.'/tasks',['title'=>'First task','assigned_to'=>$owner->id,'due_date'=>'2026-12-24'])->assertRedirect();
+        $this->assertDatabaseHas('tasks',['project_id'=>$id,'title'=>'First task','assigned_to'=>$owner->id]);
+        $this->get('/projects/'.$id)->assertOk()->assertSee('Assignee: creator@example.com')->assertDontSee('Assignee #');
+    }
 }
