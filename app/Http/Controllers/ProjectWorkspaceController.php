@@ -41,10 +41,14 @@ final class ProjectWorkspaceController extends Controller {
     public function create(Request $request){
         $org=$this->manager($request);$data=$request->validate(['name'=>['required','string','max:150'],'description'=>['nullable','string','max:4000'],'team_id'=>['nullable','integer']]);
         if(!empty($data['team_id'])){abort_unless(DB::table('teams')->where('organization_id',$org)->where('id',$data['team_id'])->exists(),422);}
-        $id=DB::transaction(function()use($org,$data){
+        $creator=(int)$request->user()->id;
+        $id=DB::transaction(function()use($org,$data,$creator){
             DB::table('organizations')->where('id',$org)->lockForUpdate()->first();
             abort_if(DB::table('projects')->where('organization_id',$org)->count()>=200,422);
-            return DB::table('projects')->insertGetId($data+['organization_id'=>$org,'status'=>'active','created_at'=>now(),'updated_at'=>now()]);
+            $id=DB::table('projects')->insertGetId($data+['organization_id'=>$org,'status'=>'active','created_at'=>now(),'updated_at'=>now()]);
+            // The creator joins the project so tasks can be assigned straight away.
+            DB::table('project_members')->insertOrIgnore(['project_id'=>$id,'user_id'=>$creator]);
+            return $id;
         });
         return redirect()->route('projects.show',$id)->with('status','Project created.');
     }
@@ -53,7 +57,8 @@ final class ProjectWorkspaceController extends Controller {
         $members=DB::table('project_members as pm')->join('users as u','u.id','=','pm.user_id')->where('pm.project_id',$id)
             ->where('u.organization_id',$user->organization_id)->select('u.id','u.name','u.is_active','u.role')->orderBy('u.name')->get();
         $candidates=$manage?DB::table('users')->where('organization_id',$user->organization_id)->where('is_active',true)->get(['id','name']):collect();
-        $tasks=DB::table('tasks')->where('project_id',$id)->orderByDesc('id')->simplePaginate(30);
+        $tasks=DB::table('tasks')->leftJoin('users as au',function($join)use($user){$join->on('au.id','=','tasks.assigned_to')->where('au.organization_id','=',$user->organization_id);})
+            ->where('tasks.project_id',$id)->select('tasks.*','au.name as assignee_name')->orderByDesc('tasks.id')->simplePaginate(30);
         $counts=DB::table('tasks')->where('project_id',$id)->select('status')->selectRaw('count(*) as total')->groupBy('status')->pluck('total','status');
         $teams=$manage?DB::table('teams')->where('organization_id',$user->organization_id)->orderBy('name')->get():collect();
         $comments=DB::table('task_comments as c')->leftJoin('users as u','u.id','=','c.user_id')->whereIn('c.task_id',$tasks->getCollection()->pluck('id'))->select('c.*','u.name as author')->orderBy('c.id')->get()->groupBy('task_id');
