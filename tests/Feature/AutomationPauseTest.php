@@ -102,10 +102,23 @@ class AutomationPauseTest extends TestCase
         $this->assertSame('queued', $mine->fresh()->status);
         $this->assertDatabaseCount('workflow_review_items', 1);
 
+        // A paused workspace with a long queue must not block other workspaces.
+        $otherWorkflow = DB::table('workflows')->where('business_rule_id', $otherRule->id)->value('id');
+        $myWorkflow = DB::table('workflows')->where('business_rule_id', $rule->id)->value('id');
+        for ($i = 0; $i < 105; $i++) {
+            $alert = DB::table('business_alerts')->insertGetId(['business_rule_id' => $rule->id, 'observed_count' => 0, 'window_start' => now()->subDay(), 'window_end' => now(), 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('workflow_runs')->insert(['workflow_id' => $myWorkflow, 'business_alert_id' => $alert, 'status' => 'queued', 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $late = DB::table('business_alerts')->insertGetId(['business_rule_id' => $otherRule->id, 'observed_count' => 0, 'window_start' => now()->subDay(), 'window_end' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $lateRun = DB::table('workflow_runs')->insertGetId(['workflow_id' => $otherWorkflow, 'business_alert_id' => $late, 'status' => 'queued', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame(1, $engine->tick());
+        $this->assertSame('succeeded', DB::table('workflow_runs')->where('id', $lateRun)->value('status'));
+        DB::table('workflow_runs')->where('workflow_id', $myWorkflow)->where('id', '!=', $mine->id)->delete();
+
         $this->post('/control/resume', ['confirm' => 1]);
         $this->assertSame(1, $engine->tick());
         $this->assertSame('succeeded', $mine->fresh()->status);
-        $this->assertDatabaseCount('workflow_review_items', 2);
+        $this->assertDatabaseCount('workflow_review_items', 3);
     }
 
     public function test_paused_workspace_blocks_workflow_approval_and_ai_requests(): void
