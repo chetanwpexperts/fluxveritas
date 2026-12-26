@@ -23,6 +23,11 @@ final class DashboardController extends Controller {
         }
         $display=$preferences->get($request);
         $command=$center->snapshot($user,$display['days']);
-        return view('portal.dashboard',compact('organization','metrics','command','display'));
+        $gettingStarted=app(\App\Portal\GettingStarted::class)->steps($user);
+        return view('portal.dashboard',compact('organization','metrics','command','display','gettingStarted'));
+    }
+    public function dismissGettingStarted(Request $request,\App\Portal\GettingStarted $gettingStarted){
+        $gettingStarted->dismiss($request->user());
+        return redirect()->route('dashboard')->with('status','Getting started checklist hidden.');
     }
 }

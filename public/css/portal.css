@@ -137,3 +137,6 @@ button.danger{background:var(--danger);border-color:var(--danger);color:var(--su
 .tool-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.tool-row label{flex:1 1 200px}.plain-list{margin:6px 0 10px;padding-left:20px}.pace-warning{border:1px solid var(--danger);border-radius:8px;padding:10px 12px}
 .period-tabs{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 16px}.period-tabs a[aria-current=page]{font-weight:700;text-decoration:none}
 .activity-item{border-left:4px solid var(--line);padding:6px 0 6px 12px;margin:0 0 8px}.activity-item small{display:block}.activity-item.tone-ok{border-left-color:var(--accent)}.activity-item.tone-warn{border-left-color:#b7791f}.activity-item.tone-bad{border-left-color:var(--danger)}
+.getting-started progress{width:100%;height:10px;accent-color:var(--accent)}.checklist{padding-left:22px;margin:12px 0}.checklist li{margin:0 0 10px}.checklist li.done{color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.nav-details summary{cursor:pointer;list-style:revert}.nav-details[open] summary{margin-bottom:4px}

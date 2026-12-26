@@ -142,6 +142,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
     Route::get('/decisions',[\App\Http\Controllers\DecisionEngineController::class,'index'])->middleware('throttle:10,1,decisions:')->name('decisions.index');
     Route::get('/evidence',[\App\Http\Controllers\EvidenceController::class,'index'])->middleware('throttle:20,1')->name('evidence.index');
     Route::get('/dashboard',[\App\Http\Controllers\DashboardController::class,'index'])->name('dashboard');
+    Route::post('/dashboard/getting-started/dismiss',[\App\Http\Controllers\DashboardController::class,'dismissGettingStarted'])->middleware('throttle:10,1')->name('dashboard.getting-started.dismiss');
     Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
         Route::get('/', [\App\Http\Controllers\WebhookSourceController::class,'index'])->name('webhooks.index');
         Route::post('/', [\App\Http\Controllers\WebhookSourceController::class,'create'])->name('webhooks.create');

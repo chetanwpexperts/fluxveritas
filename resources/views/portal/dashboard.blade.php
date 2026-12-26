@@ -2,6 +2,14 @@
 @section('title','Overview')
 @section('content')
 <section class="panel hero"><p class="eyebrow muted">Organization workspace</p><h1>{{ $organization->name }}</h1><p>Welcome, {{ auth()->user()->name }}. Connect your tools, understand activity and manage your projects from one workspace.</p><p class="muted">Your workspace works without an AI subscription. No fabricated activity or individual performance scores.</p></section>
+@if(session('status'))<p role="status">{{ session('status') }}</p>@endif
+@if($gettingStarted && collect($gettingStarted)->contains(fn($step)=>!$step['done']))
+@php($doneCount=collect($gettingStarted)->where('done',true)->count())
+<section class="panel getting-started"><h2>Getting started · {{ $doneCount }} of {{ count($gettingStarted) }} done</h2>
+<progress max="{{ count($gettingStarted) }}" value="{{ $doneCount }}" aria-label="Setup progress">{{ $doneCount }} of {{ count($gettingStarted) }}</progress>
+<ol class="checklist">@foreach($gettingStarted as $step)<li class="{{ $step['done']?'done':'' }}">@if($step['done'])<span aria-hidden="true">✓</span> <s>{{ $step['label'] }}</s> <span class="sr-only">(done)</span>@else<a href="{{ route($step['route']) }}">{{ $step['label'] }}</a><br><small>{{ $step['hint'] }}</small>@endif</li>@endforeach</ol>
+<form method="post" action="{{ route('dashboard.getting-started.dismiss') }}">@csrf<button class="secondary">Hide this checklist</button></form></section>
+@endif
 <p><a class="btn secondary" href="{{ route('dashboard.preferences') }}">Customize dashboard</a> <a class="btn secondary" href="{{ route('reports.index') }}">Reports</a></p>
 @if(in_array('projects',$display['sections'],true))
 <div class="grid metric-grid">@foreach($metrics as $metric)<section class="panel metric"><div class="metric-label">{{ $metric['label'] }}</div><div class="metric-number">{{ number_format($metric['value']) }}</div><div class="muted">{{ $metric['detail'] }}</div></section>@endforeach</div>
