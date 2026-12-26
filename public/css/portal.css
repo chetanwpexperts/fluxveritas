@@ -135,3 +135,5 @@ label.checkbox{display:flex;gap:8px;align-items:center;font-weight:500}label.che
 button.danger{background:var(--danger);border-color:var(--danger);color:var(--surface)}
 .risk-badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;border:1px solid var(--line)}.risk-badge.risk-low{background:var(--soft)}.risk-badge.risk-medium{border-color:var(--accent);color:var(--accent)}.risk-badge.risk-high{background:var(--danger);border-color:var(--danger);color:var(--surface)}
 .tool-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.tool-row label{flex:1 1 200px}.plain-list{margin:6px 0 10px;padding-left:20px}.pace-warning{border:1px solid var(--danger);border-radius:8px;padding:10px 12px}
+.period-tabs{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 16px}.period-tabs a[aria-current=page]{font-weight:700;text-decoration:none}
+.activity-item{border-left:4px solid var(--line);padding:6px 0 6px 12px;margin:0 0 8px}.activity-item small{display:block}.activity-item.tone-ok{border-left-color:var(--accent)}.activity-item.tone-warn{border-left-color:#b7791f}.activity-item.tone-bad{border-left-color:var(--danger)}
