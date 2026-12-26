@@ -146,6 +146,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
     Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
         Route::get('/', [\App\Http\Controllers\WebhookSourceController::class,'index'])->name('webhooks.index');
         Route::post('/', [\App\Http\Controllers\WebhookSourceController::class,'create'])->name('webhooks.create');
+        Route::post('/quick/{provider}', [\App\Http\Controllers\WebhookSourceController::class,'quick'])->whereIn('provider',['shopify','razorpay'])->name('webhooks.quick');
         Route::post('/{id}/rotate', [\App\Http\Controllers\WebhookSourceController::class,'rotate'])->whereNumber('id')->name('webhooks.rotate');
         Route::delete('/{id}', [\App\Http\Controllers\WebhookSourceController::class,'remove'])->whereNumber('id')->name('webhooks.remove');
     });
