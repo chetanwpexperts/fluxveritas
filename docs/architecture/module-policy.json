@@ -17,6 +17,7 @@
     "app/FluxConnect/SyncDispatcher.php": "Integrations",
     "app/FluxConnect/SyncEngine.php": "Integrations",
     "app/FluxConnect/WebhookMapper.php": "Integrations",
+    "app/FluxConnect/WebhookProviders.php": "Integrations",
     "app/FluxIntelligence/EventFeed.php": "Intelligence",
     "app/FluxIntelligence/RuleEngine.php": "Intelligence",
     "app/FluxMcp/DiscoveryClient.php": "AgentInterop",
