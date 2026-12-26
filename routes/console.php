@@ -22,6 +22,11 @@ Artisan::command('fluxautomation:tick', function (\App\FluxAutomation\WorkflowEn
 })->purpose('Execute approved internal workflows');
 \Illuminate\Support\Facades\Schedule::command('fluxautomation:tick')->everyMinute()->withoutOverlapping(5);
 
+Artisan::command('outraq:approvals:notify', function (\App\Portal\ApprovalNotices $notices) {
+    $this->info('Approval emails sent: '.$notices->dispatchDue());
+})->purpose('Email workspace owners a summary of requests waiting for approval');
+\Illuminate\Support\Facades\Schedule::command('outraq:approvals:notify')->everyMinute()->withoutOverlapping(5);
+
 Artisan::command('portal:production-check', function (\App\Portal\ProductionChecks $checks) {
     $failures=$checks->failures();
     foreach($failures as $failure){$this->error($failure);}

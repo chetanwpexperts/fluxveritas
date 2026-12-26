@@ -55,6 +55,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::get('/',[\App\Http\Controllers\AutomationPauseController::class,'index'])->name('control.index');
         Route::post('/pause',[\App\Http\Controllers\AutomationPauseController::class,'pause'])->name('control.pause');
         Route::post('/resume',[\App\Http\Controllers\AutomationPauseController::class,'resume'])->name('control.resume');
+        Route::post('/approval-emails',[\App\Http\Controllers\AutomationPauseController::class,'approvalEmails'])->name('control.approval-emails');
     });
     Route::middleware('throttle:10,1')->prefix('agents')->group(function(){
         Route::get('/',[\App\Http\Controllers\AgentController::class,'index'])->name('agents.index');
