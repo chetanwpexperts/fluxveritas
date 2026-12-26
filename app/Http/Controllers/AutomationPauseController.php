@@ -15,7 +15,18 @@ final class AutomationPauseController extends Controller
     public function index(Request $request, AutomationPause $pause)
     {
         $org = $this->org($request);
-        return view('portal.ai-control', ['state' => $pause->state($org), 'history' => $pause->history($org)]);
+        return view('portal.ai-control', ['state' => $pause->state($org), 'history' => $pause->history($org),
+            'approvalEmails' => app(\App\Portal\ApprovalNotices::class)->enabled($org)]);
+    }
+
+    public function approvalEmails(Request $request, \App\Portal\ApprovalNotices $notices)
+    {
+        $org = $this->org($request);
+        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $notices->setEnabled($org, (bool) $data['enabled']);
+        return redirect()->route('control.index')->with('status', $data['enabled']
+            ? 'Owners will get an email when something needs approval.'
+            : 'Approval emails are off. Pending requests still show in OutraqHQ.');
     }
 
     public function pause(Request $request, AutomationPause $pause)

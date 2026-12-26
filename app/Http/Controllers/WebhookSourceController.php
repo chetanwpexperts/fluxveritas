@@ -13,7 +13,7 @@ final class WebhookSourceController extends Controller {
         return (int)$request->user()->organization_id;
     }
     public function index(Request $request){
-        $sources=WebhookSource::where('organization_id',$this->org($request))->orderBy('id')->simplePaginate(25,['id','public_id','name']);
+        $sources=WebhookSource::where('organization_id',$this->org($request))->orderBy('id')->simplePaginate(25,['id','public_id','name','provider']);
         $counts=WebhookEvent::whereIn('webhook_source_id',$sources->getCollection()->pluck('id'))->selectRaw('webhook_source_id,count(*) as total')->groupBy('webhook_source_id')->pluck('total','webhook_source_id');
         return view('portal.webhooks',compact('sources','counts'));
     }
@@ -29,8 +29,32 @@ final class WebhookSourceController extends Controller {
         });
         return response()->view('portal.webhook-secret',['source'=>$source])->header('Cache-Control','no-store');
     }
+    /** Ready-made Shopify or Razorpay source, optionally with recommended alerts. */
+    public function quick(Request $request,string $provider){
+        $org=$this->org($request);
+        abort_unless(in_array($provider,\App\FluxConnect\WebhookProviders::PROVIDERS,true),404);
+        $data=$request->validate(['name'=>['required','string','max:120'],'starter_alerts'=>['sometimes','boolean'],
+            'secret'=>$provider==='shopify'?['required','string','min:16','max:200','regex:/\\A[\\x21-\\x7E]+\\z/']:['prohibited']]);
+        $source=DB::transaction(function()use($org,$data,$provider){
+            ResourceLimits::lock($org);
+            abort_if(WebhookSource::where('organization_id',$org)->count()>=ResourceLimits::limit('webhook_sources',$org),429,'Workspace webhook source limit reached.');
+            $source=WebhookSource::create(['organization_id'=>$org,'public_id'=>(string)Str::uuid(),'name'=>$data['name'],'provider'=>$provider,
+                // Shopify issues its own signing secret; for Razorpay we generate one for the customer to paste there.
+                'secret'=>$provider==='shopify'?$data['secret']:bin2hex(random_bytes(24)),
+                'mapping'=>['external_id'=>'id','kind'=>'type','occurred_at'=>'timestamp']]);
+            if(!empty($data['starter_alerts'])){
+                foreach(\App\FluxConnect\WebhookProviders::STARTER_RULES[$provider] as $rule){
+                    if(\App\Models\BusinessRule::where('organization_id',$org)->count()>=50){break;}
+                    \App\Models\BusinessRule::firstOrCreate(['organization_id'=>$org,'name'=>$rule['name']],$rule+['source_type'=>'webhook','enabled'=>true,'next_evaluation_at'=>now()]);
+                }
+            }
+            return $source;
+        });
+        return response()->view('portal.webhook-secret',['source'=>$source,'starterAlerts'=>!empty($data['starter_alerts'])])->header('Cache-Control','no-store');
+    }
     public function rotate(Request $request,int $id){
         $source=WebhookSource::where('organization_id',$this->org($request))->findOrFail($id);
+        abort_if($source->provider==='shopify',422,'Shopify issues this secret. Delete the source and connect again with the new Shopify secret.');
         $source->update(['secret'=>bin2hex(random_bytes(32))]);
         return response()->view('portal.webhook-secret',['source'=>$source])->header('Cache-Control','no-store');
     }
