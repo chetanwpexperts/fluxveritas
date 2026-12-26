@@ -92,6 +92,7 @@
     "app/Models/WorkflowRun.php": "LegacyPersistence",
     "app/Portal/ActivityFeed.php": "LegacyBusiness",
     "app/Portal/ApprovalPace.php": "LegacyBusiness",
+    "app/Portal/AssetVersion.php": "LegacyBusiness",
     "app/Portal/AuditedPermission.php": "LegacyBusiness",
     "app/Portal/AutomationPause.php": "LegacyBusiness",
     "app/Portal/BusinessAssistant.php": "LegacyBusiness",

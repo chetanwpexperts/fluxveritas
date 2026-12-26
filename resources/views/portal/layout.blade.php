@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@yield('title') | OutraQHQ</title>
-<link rel="stylesheet" href="{{ asset('css/portal.css') }}"><script src="{{ asset('js/portal-theme.js') }}"></script></head><body>
+<link rel="stylesheet" href="{{ \App\Portal\AssetVersion::url('css/portal.css') }}"><script src="{{ \App\Portal\AssetVersion::url('js/portal-theme.js') }}"></script></head><body>
 <a class="skip" href="#main-content">Skip to content</a>
 @auth
 <div class="shell"><aside class="sidebar"><a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark" aria-hidden="true">O</span>OutraQHQ</a>

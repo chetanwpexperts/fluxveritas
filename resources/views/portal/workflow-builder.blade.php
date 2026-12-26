@@ -28,6 +28,6 @@
 </div>
 <section class="panel"><h2>Review and activate</h2><p>Saving activates this workflow for future alerts only. It does not execute the workflow immediately.</p><p role="status" id="builder-preview">New alert → owner approval → review item</p><button>Create workflow</button> <a href="{{ route('workflows.index') }}">Cancel</a></section>
 </form>
-<script src="{{ asset('js/workflow-builder.js') }}" defer></script>
+<script src="{{ \App\Portal\AssetVersion::url('js/workflow-builder.js') }}" defer></script>
 @endif
 @endsection

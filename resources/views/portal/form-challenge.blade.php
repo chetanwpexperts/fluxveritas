@@ -13,4 +13,4 @@
 <button type="button" class="secondary" data-challenge-text>Use accessible question</button>
 <p data-challenge-status role="status"></p>
 </fieldset>
-<script src="{{ asset('js/form-challenge.js') }}" defer></script>
+<script src="{{ \App\Portal\AssetVersion::url('js/form-challenge.js') }}" defer></script>

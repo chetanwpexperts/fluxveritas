@@ -9,7 +9,7 @@
 <meta property="og:description" content="Connect supported tools, understand observed activity and review operational alerts in one workspace.">
 <meta property="og:url" content="{{ rtrim(config('app.url'),'/').'/' }}">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="{{ asset('css/landing.css') }}">
+<link rel="stylesheet" href="{{ \App\Portal\AssetVersion::url('css/landing.css') }}">
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="wrap nav"><a class="brand" href="/"><span class="mark" aria-hidden="true">O</span>OutraQHQ</a><nav aria-label="Main navigation"><a href="#platform">Platform</a><a href="#integrations">Integrations</a><a href="#plans">Plans</a></nav><div class="actions">@auth<a class="button primary" href="{{ route('dashboard') }}">Open workspace</a>@else<a href="{{ route('login') }}">Sign in</a><a class="button primary" href="{{ route('register') }}">Create workspace</a>@endauth</div></header>
