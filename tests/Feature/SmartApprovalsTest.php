@@ -55,7 +55,10 @@ class SmartApprovalsTest extends TestCase
         $this->post('/mcp/'.$c->id.'/permissions', ['tools' => ['list_tasks'], 'risk' => [7 => 'high']])->assertUnprocessable();
         $this->post('/mcp/'.$c->id.'/permissions', ['tools' => ['list_tasks', 'refund.payment', 'get_time'], 'risk' => [0 => 'medium', 1 => 'high', 2 => 'low'], 'auto_run_low' => 1])->assertRedirect();
         $c->refresh();
-        $this->assertSame(['refund.payment' => 'high', 'get_time' => 'low'], $c->tool_risks);
+        // MySQL normalises JSON key order, so compare without relying on it.
+        $risks = $c->tool_risks;
+        ksort($risks);
+        $this->assertSame(['get_time' => 'low', 'refund.payment' => 'high'], $risks);
         $this->assertTrue($c->auto_run_low);
         $this->get('/mcp/execution')->assertOk()->assertSee('High risk')->assertSee('Low risk');
         Http::assertNothingSent();
