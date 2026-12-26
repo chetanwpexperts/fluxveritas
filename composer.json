@@ -3,7 +3,10 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.3",
@@ -79,6 +82,12 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-nd2j-dhbc-377c": "Low severity, no fixed release yet (needs nesbot/carbon 3.17.0). OutraqHQ never calls CarbonInterval::createFromFormat. Remove when 3.17.0 is out (2026-12-26).",
+                "PKSA-b3p7-s4gx-q5h5": "Medium, no fixed release yet (needs nesbot/carbon 3.17.0). Only the localized parsers (parseFromLocale, createFromLocaleFormat, createFromLocaleIsoFormat, translateTimeString) are affected; OutraqHQ calls none of them. Remove when 3.17.0 is out (2026-12-26)."
+            }
         }
     },
     "minimum-stability": "stable",
