@@ -37,29 +37,42 @@ final class ExecutionService {
         abort_unless($decoded instanceof \stdClass,422,'Arguments must be a JSON object.');
         abort_unless($this->allowed(McpConnection::where('organization_id',$org)->findOrFail($id),$tool),403,'Tool not authorized.');
         $agent=$this->ensureAgent($org,$id,$user);
-        return DB::transaction(function()use($org,$user,$id,$tool,$decoded,$agent){
+        $run=DB::transaction(function()use($org,$user,$id,$tool,$decoded,$agent){
             $connection=McpConnection::where('organization_id',$org)->lockForUpdate()->findOrFail($id);
             if($connection->agent_identity===null){$connection->update(['agent_identity'=>$agent]);}
             abort_unless($this->allowed($connection,$tool),403,'Tool not authorized.');
             abort_if(McpRun::where('mcp_connection_id',$id)->whereIn('status',['awaiting_approval','running'])->count()>=10,429,'Too many pending runs.');
             return McpRun::create(['mcp_connection_id'=>$id,'tool'=>$tool,'arguments'=>json_encode($decoded,JSON_THROW_ON_ERROR),
-                'configuration_digest'=>$this->digest($connection),'status'=>'awaiting_approval','requested_by'=>$user->id]);
+                'configuration_digest'=>$this->digest($connection),'status'=>'awaiting_approval','requested_by'=>$user->id,
+                'risk'=>RiskPolicy::level($connection,$tool)]);
         });
+        // Low-risk tools the owner opted in run on the owner's own request without a second click.
+        // Every other check (permission, digest, pause, ledger) still applies inside decide().
+        if($run->risk==='low'&&RiskPolicy::runsWithoutSecondClick(McpConnection::where('organization_id',$org)->findOrFail($id),$tool)){
+            $this->decide($user,(int)$run->id,true,true,true);
+        }
+        return $run->fresh();
     }
-    public function decide(User $user,int $id,bool $approve): void{
+    /**
+     * $acknowledged: the approver confirmed reading a high-risk request.
+     * $auto: internal low-risk policy path, re-verified under the connection lock.
+     */
+    public function decide(User $user,int $id,bool $approve,bool $acknowledged=false,bool $auto=false): void{
         $org=$this->authorize($user);
         // Rejecting stays possible while paused; approving waits for resume.
         if($approve){$this->pause->assertRunning($org);}
         $initial=$this->scoped($org)->findOrFail($id);
-        $prepared=DB::transaction(function()use($org,$user,$initial,$approve){
+        $prepared=DB::transaction(function()use($org,$user,$initial,$approve,$acknowledged,$auto){
             $connection=McpConnection::where('organization_id',$org)->lockForUpdate()->findOrFail($initial->mcp_connection_id);
             $run=$this->scoped($org)->lockForUpdate()->findOrFail($initial->id);
             abort_unless($run->status==='awaiting_approval',409);
             if(!$approve){$run->update(['status'=>'rejected','finished_at'=>now()]);return null;}
+            if($auto&&!RiskPolicy::runsWithoutSecondClick($connection,$run->tool)){return null;}
+            abort_if($run->risk==='high'&&!$acknowledged,422,'Confirm that you have read this high-risk request before approving it.');
             if(!$this->allowed($connection,$run->tool)||!hash_equals($run->configuration_digest,$this->digest($connection))){
                 $run->update(['status'=>'cancelled','finished_at'=>now()]);return null;
             }
-            $run->update(['status'=>'running','approved_by'=>$user->id,'approved_at'=>now()]);
+            $run->update(['status'=>'running','approved_by'=>$user->id,'approved_at'=>now(),'auto_approved'=>$auto]);
             return [$connection,$run];
         });
         if(!$prepared){return;}
