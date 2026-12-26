@@ -8,7 +8,7 @@ use App\Modules\Identity\Contracts\AgentRegistry;
 use Illuminate\Support\Facades\DB;
 final class ExecutionService {
     public const AGENT_SCOPE='external.execute';
-    public function __construct(private DiscoveryClient $client,private AgentRegistry $agents,private AgentActionLedger $ledger){}
+    public function __construct(private DiscoveryClient $client,private AgentRegistry $agents,private AgentActionLedger $ledger,private \App\Portal\AutomationPause $pause){}
     public static function agentKey(int $connectionId): string{return 'mcp-connection-'.$connectionId;}
     public function enabled(): bool{return (bool)config('fluxmcp.execution_enabled',false);}
     public function scoped(int $org){
@@ -30,6 +30,7 @@ final class ExecutionService {
     }
     public function request(User $user,int $id,string $tool,string $arguments): McpRun{
         $org=$this->authorize($user);
+        $this->pause->assertRunning($org);
         abort_if(strlen($arguments)>8192,422);
         try{$decoded=json_decode($arguments,false,16,JSON_THROW_ON_ERROR);}
         catch(\JsonException){abort(422,'Arguments must be a JSON object.');}
@@ -47,6 +48,8 @@ final class ExecutionService {
     }
     public function decide(User $user,int $id,bool $approve): void{
         $org=$this->authorize($user);
+        // Rejecting stays possible while paused; approving waits for resume.
+        if($approve){$this->pause->assertRunning($org);}
         $initial=$this->scoped($org)->findOrFail($id);
         $prepared=DB::transaction(function()use($org,$user,$initial,$approve){
             $connection=McpConnection::where('organization_id',$org)->lockForUpdate()->findOrFail($initial->mcp_connection_id);
@@ -70,7 +73,7 @@ final class ExecutionService {
         // Never automatically retry an external call. A transport failure may have applied side effects.
         try{
             $current=McpConnection::where('organization_id',$org)->findOrFail($connection->id);
-            if(!$this->enabled()||!$this->allowed($current,$run->tool)||!hash_equals($run->configuration_digest,$this->digest($current))){
+            if(!$this->enabled()||$this->pause->paused($org)||!$this->allowed($current,$run->tool)||!hash_equals($run->configuration_digest,$this->digest($current))){
                 $run->update(['status'=>'cancelled','finished_at'=>now()]);return;
             }
             $result=$this->client->call($current,$run->tool,json_decode($run->arguments,false,16,JSON_THROW_ON_ERROR));

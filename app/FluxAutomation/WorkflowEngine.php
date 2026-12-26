@@ -7,7 +7,7 @@ use App\Models\WorkflowRun;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 final class WorkflowEngine {
-    public function __construct(private ActionRegistry $actions){}
+    public function __construct(private ActionRegistry $actions,private \App\Portal\AutomationPause $pause){}
     // Called inside the rule transaction, so alert and workflow trigger commit together.
     public function trigger(BusinessRule $rule,BusinessAlert $alert): void {
         if ($alert->business_rule_id!=$rule->id) { throw new \InvalidArgumentException('Alert mismatch.'); }
@@ -21,6 +21,8 @@ final class WorkflowEngine {
     }
     public function decide(User $user,int $id,bool $approve): void {
         abort_unless($user->is_active && $user->role==='owner' && $user->organization_id,403);
+        // Rejecting stays possible while paused; approving waits for resume.
+        if($approve){$this->pause->assertRunning((int)$user->organization_id);}
         DB::transaction(function() use($user,$id,$approve){
             $run=$this->scoped((int)$user->organization_id)->lockForUpdate()->findOrFail($id);
             abort_unless($run->status==='awaiting_approval',409);
@@ -37,6 +39,9 @@ final class WorkflowEngine {
                 if(!$run||$run->status!=='queued'){return false;}
                 $workflow=Workflow::findOrFail($run->workflow_id);
                 $alert=BusinessAlert::findOrFail($run->business_alert_id);
+                $rule=BusinessRule::findOrFail($workflow->business_rule_id);
+                // Paused workspace: leave the run queued so it runs after resume.
+                if($this->pause->paused((int)$rule->organization_id)){return false;}
                 if(!$workflow->enabled||$alert->business_rule_id!=$workflow->business_rule_id){
                     $run->update(['status'=>'cancelled','finished_at'=>now()]);return false;
                 }
