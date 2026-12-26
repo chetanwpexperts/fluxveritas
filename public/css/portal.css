@@ -128,3 +128,8 @@ label{display:block;margin:14px 0;font-weight:600}input:not([type=checkbox]):not
 .form-challenge{border:1px solid var(--border);border-radius:8px;padding:12px;margin:16px 0;min-width:0}.form-challenge legend{font-weight:600}.form-challenge p{font-size:.9rem}.form-challenge [hidden]{display:none!important}
 
 .captcha-row{display:flex;align-items:center;gap:8px;margin:8px 0}.captcha-image{display:block;width:min(100%,300px);height:auto;min-width:0;border-radius:6px;flex:1}.captcha-refresh{flex:0 0 auto;width:auto!important;font-size:1.5rem}.form-challenge [data-challenge-text]{width:auto}
+
+.pause-banner{background:var(--danger);color:var(--surface);padding:10px 24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-weight:600}.pause-banner a{color:var(--surface);text-decoration:underline}
+.pause-state{border-radius:8px;padding:12px 14px;border:1px solid var(--line)}.pause-state.paused{border-color:var(--danger);color:var(--danger)}.pause-state.running{background:var(--soft)}
+label.checkbox{display:flex;gap:8px;align-items:center;font-weight:500}label.checkbox input{width:auto}
+button.danger{background:var(--danger);border-color:var(--danger);color:var(--surface)}

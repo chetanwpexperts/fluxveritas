@@ -9,12 +9,13 @@ use App\Models\User;
 use App\FluxIntelligence\EventFeed;
 use Illuminate\Support\Facades\DB;
 final class AiExecution {
-    public function __construct(private AiGateway $gateway,private EventFeed $feed){}
+    public function __construct(private AiGateway $gateway,private EventFeed $feed,private \App\Portal\AutomationPause $pause){}
     public function run(User $user,string $provider,string $purpose,?int $days=null,bool $consent=false): AiRun {
         abort_unless($user->is_active&&$user->role==='owner'&&$user->organization_id,403);
         abort_unless(isset(ProviderCatalog::AI[$provider])&&in_array($purpose,['test','summary'],true),422);
         if($purpose==='summary'){abort_unless($consent&&in_array($days,[7,30,90],true),422);}
         $orgId=(int)$user->organization_id;
+        $this->pause->assertRunning($orgId);
         [$run,$connection]=DB::transaction(function()use($orgId,$provider,$purpose,$days){
             $org=Organization::whereKey($orgId)->lockForUpdate()->firstOrFail();
             $connection=IntegrationConnection::where('organization_id',$orgId)->where('provider',$provider)->where('enabled',true)->first();
