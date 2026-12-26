@@ -27,7 +27,7 @@ class BillingFoundationTest extends TestCase {
         $this->assertSame(30,ResourceLimits::limit('connections',$a->organization_id));
         config(['portal_resources.connections'=>2]);
         $this->assertSame(2,ResourceLimits::limit('connections',$a->organization_id));
-        $this->actingAs($a)->get('/billing')->assertOk()->assertSee('Team pilot')->assertSee('Paid checkout is not available')->assertViewHas('plan','team');
+        $this->actingAs($a)->get('/billing')->assertOk()->assertSee('Team pilot')->assertSee('Online payment is not available yet')->assertSee('Every plan includes every feature')->assertSee('Pause all AI and automation with one switch')->assertViewHas('plan','team');
         $this->actingAs($b)->get('/billing')->assertOk()->assertViewHas('plan','free')->assertViewHas('changes',fn($c)=>$c->isEmpty());
         $this->actingAs($this->user('v','viewer'))->get('/billing')->assertForbidden();
     }
