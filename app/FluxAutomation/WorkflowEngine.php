@@ -7,13 +7,16 @@ use App\Models\WorkflowRun;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 final class WorkflowEngine {
-    public function __construct(private ActionRegistry $actions,private \App\Portal\AutomationPause $pause){}
+    public function __construct(private ActionRegistry $actions,private \App\Portal\AutomationPause $pause,private \App\Portal\ApprovalNotices $notices){}
     // Called inside the rule transaction, so alert and workflow trigger commit together.
     public function trigger(BusinessRule $rule,BusinessAlert $alert): void {
         if ($alert->business_rule_id!=$rule->id) { throw new \InvalidArgumentException('Alert mismatch.'); }
         foreach(Workflow::where('business_rule_id',$rule->id)->where('enabled',true)->get() as $workflow){
-            WorkflowRun::firstOrCreate(['workflow_id'=>$workflow->id,'business_alert_id'=>$alert->id],
+            $run=WorkflowRun::firstOrCreate(['workflow_id'=>$workflow->id,'business_alert_id'=>$alert->id],
                 ['status'=>$workflow->requires_approval?'awaiting_approval':'queued']);
+            if($run->wasRecentlyCreated&&$run->status==='awaiting_approval'){
+                $this->notices->record((int)$rule->organization_id,'workflow',(int)$run->id,'Automation “'.$workflow->name.'”, triggered by the rule “'.$rule->name.'”');
+            }
         }
     }
     public function scoped(int $org) {
