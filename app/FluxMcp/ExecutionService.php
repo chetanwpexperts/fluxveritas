@@ -8,7 +8,7 @@ use App\Modules\Identity\Contracts\AgentRegistry;
 use Illuminate\Support\Facades\DB;
 final class ExecutionService {
     public const AGENT_SCOPE='external.execute';
-    public function __construct(private DiscoveryClient $client,private AgentRegistry $agents,private AgentActionLedger $ledger,private \App\Portal\AutomationPause $pause){}
+    public function __construct(private DiscoveryClient $client,private AgentRegistry $agents,private AgentActionLedger $ledger,private \App\Portal\AutomationPause $pause,private \App\Portal\ApprovalNotices $notices){}
     public static function agentKey(int $connectionId): string{return 'mcp-connection-'.$connectionId;}
     public function enabled(): bool{return (bool)config('fluxmcp.execution_enabled',false);}
     public function scoped(int $org){
@@ -51,7 +51,12 @@ final class ExecutionService {
         if($run->risk==='low'&&RiskPolicy::runsWithoutSecondClick(McpConnection::where('organization_id',$org)->findOrFail($id),$tool)){
             $this->decide($user,(int)$run->id,true,true,true);
         }
-        return $run->fresh();
+        $run=$run->fresh();
+        if($run->status==='awaiting_approval'){
+            $host=parse_url((string)McpConnection::where('organization_id',$org)->whereKey($id)->value('endpoint'),PHP_URL_HOST)?:'a remote server';
+            $this->notices->record($org,'mcp',(int)$run->id,'AI tool “'.$run->tool.'” on '.$host,$run->risk);
+        }
+        return $run;
     }
     /**
      * $acknowledged: the approver confirmed reading a high-risk request.

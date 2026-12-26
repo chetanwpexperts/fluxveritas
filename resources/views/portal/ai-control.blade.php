@@ -19,6 +19,12 @@
 <button class="danger">Pause all AI</button></form>
 @endif
 </section>
+<section class="panel"><h2>Approval emails</h2>
+<p>When an automation or AI tool request waits for approval, owners with a verified email get one short summary, at most every {{ \App\Portal\ApprovalNotices::MIN_MINUTES_BETWEEN_EMAILS }} minutes. Emails never include request details such as amounts or customer data.</p>
+<form method="post" action="{{ route('control.approval-emails') }}">@csrf
+@if($approvalEmails)<p><strong>On.</strong></p><input type="hidden" name="enabled" value="0"><button class="secondary">Turn approval emails off</button>
+@else<p><strong>Off.</strong></p><input type="hidden" name="enabled" value="1"><button>Turn approval emails on</button>@endif
+</form></section>
 <section class="panel"><h2>History</h2>
 @forelse($history as $event)
 <p>{{ $event->created_at }} UTC · <strong>{{ $event->action === 'pause' ? 'Paused' : 'Resumed' }}</strong> by {{ $event->actor ?? 'a former member' }}@if($event->reason) · {{ $event->reason }}@endif</p>
