@@ -7,7 +7,7 @@
 <p class="nav-caption">Your data. Your integrations.<br>AI is always optional.</p></aside>
 <div class="workspace"><header class="topbar"><span class="topbar-title">@yield('title')</span><div class="topbar-actions"><span class="role">{{ auth()->user()->role }}</span><button type="button" class="secondary theme-switch" data-theme-toggle aria-pressed="false">Dark mode</button><form method="post" action="{{ route('logout') }}">@csrf<button class="secondary">Sign out</button></form></div></header>
 @php($pauseState=app(\App\Portal\AutomationPause::class)->state((int)auth()->user()->organization_id))
-@if($pauseState)<div class="pause-banner" role="alert"><span>⏸ All AI and automation are paused@if($pauseState['reason']) · {{ $pauseState['reason'] }}@endif</span>@if(auth()->user()->role==='owner')<a href="{{ route('control.index') }}">Review and resume</a>@endif</div>@endif
+@if($pauseState)<div class="pause-banner" role="alert"><span>⏸ All AI and automation are paused @if($pauseState['reason']) · {{ $pauseState['reason'] }}@endif</span>@if(auth()->user()->role==='owner')<a href="{{ route('control.index') }}">Review and resume</a>@endif</div>@endif
 <main id="main-content">@yield('content')</main></div></div>
 @else
 <div class="guest-shell"><header class="guest-header"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">O</span>OutraQHQ</a><div class="topbar-actions"><button type="button" class="secondary theme-switch" data-theme-toggle aria-pressed="false">Dark mode</button><a href="{{ route('login') }}">Sign in</a></div></header><main id="main-content">@yield('content')</main></div>
