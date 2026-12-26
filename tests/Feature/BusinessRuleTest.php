@@ -26,7 +26,7 @@ class BusinessRuleTest extends TestCase {
         $a=$this->owner('a@example.com');$b=$this->owner('b@example.com');
         $ca=$this->connection($a);$cb=$this->connection($b);
         IntegrationEvent::create(['tool_connection_id'=>$cb->id,'external_id'=>'other','kind'=>'commit','occurred_at'=>now(),'metadata'=>[]]);
-        $this->actingAs($a)->post('/rules',['name'=>'Activity','condition'=>'event_at_least','source_type'=>'github','event_kind'=>'commit','window_hours'=>24,'threshold'=>1])->assertRedirect();
+        $this->actingAs($a)->post('/rules',['name'=>'Tenant A commit rule','condition'=>'event_at_least','source_type'=>'github','event_kind'=>'commit','window_hours'=>24,'threshold'=>1])->assertRedirect();
         $rule=BusinessRule::firstOrFail();
         $engine=app(RuleEngine::class);
         $this->assertSame(0,$engine->tick());
@@ -35,7 +35,7 @@ class BusinessRuleTest extends TestCase {
         $this->post('/rules/'.$rule->id.'/evaluate')->assertRedirect();
         $this->assertDatabaseCount('business_alerts',1);
         $alert=BusinessAlert::firstOrFail();
-        $this->actingAs($b)->get('/rules')->assertOk()->assertDontSee('Activity');
+        $this->actingAs($b)->get('/rules')->assertOk()->assertDontSee('Tenant A commit rule');
         $this->post('/rules/'.$rule->id.'/evaluate')->assertNotFound();
         $this->post('/rules/alerts/'.$alert->id.'/ack')->assertNotFound();
         $this->actingAs($a)->post('/rules/alerts/'.$alert->id.'/ack')->assertRedirect();

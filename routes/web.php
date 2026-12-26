@@ -50,6 +50,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/invitations/{id}/revoke',[\App\Http\Controllers\MembershipController::class,'revoke'])->whereNumber('id')->name('members.revoke');
         Route::post('/{id}/update',[\App\Http\Controllers\MembershipController::class,'update'])->whereNumber('id')->name('members.update');
     });
+    Route::get('/activity',[\App\Http\Controllers\ActivityController::class,'index'])->middleware('throttle:30,1')->name('activity.index');
     Route::middleware('throttle:20,1')->prefix('control')->group(function(){
         Route::get('/',[\App\Http\Controllers\AutomationPauseController::class,'index'])->name('control.index');
         Route::post('/pause',[\App\Http\Controllers\AutomationPauseController::class,'pause'])->name('control.pause');
