@@ -20,8 +20,9 @@ final class WorkflowController extends Controller {
         $runIds=$runs->getCollection()->pluck('id')->merge($items->getCollection()->pluck('workflow_run_id'))->unique()->values();
         $runLabels=$runIds->isEmpty()?collect():DB::table('workflow_runs as r')->join('workflows as w','w.id','=','r.workflow_id')
             ->leftJoin('business_alerts as a','a.id','=','r.business_alert_id')->leftJoin('business_rules as br',function($join)use($org){$join->on('br.id','=','a.business_rule_id')->where('br.organization_id','=',$org);})
-            ->whereIn('r.id',$runIds)->select('r.id','w.name as workflow_name','br.name as rule_name','a.created_at as alert_at')->get()->keyBy('id');
-        return view('portal.workflows',compact('rules','workflows','runs','items','runLabels'));
+            ->whereIn('r.id',$runIds)->select('r.id','w.name as workflow_name','w.action','br.name as rule_name','br.condition','br.threshold','br.window_hours','a.observed_count','a.created_at as alert_at')->get()->keyBy('id');
+        $paceWarning=app(\App\Portal\ApprovalPace::class)->warning($request->user());
+        return view('portal.workflows',compact('rules','workflows','runs','items','runLabels','paceWarning'));
     }
     public function create(Request $request){
         $org=$this->org($request);

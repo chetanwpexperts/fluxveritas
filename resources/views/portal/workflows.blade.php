@@ -5,6 +5,7 @@
 <section class="panel"><h1>Business Automation</h1><p><a class="btn" href="{{ route('workflows.builder') }}">Open visual workflow builder</a> <a class="btn secondary" href="{{ route('workflows.templates') }}">Browse automation templates</a></p><p>Trigger internal review items from new rule alerts. No AI or external actions. Approval is required unless explicitly disabled for this internal action.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<p role="alert">Check workflow fields.</p>@endif
+@if($paceWarning)<p role="alert" class="pace-warning">{{ $paceWarning }}</p>@endif
 <form method="post" action="{{ route('workflows.create') }}">@csrf
 <label>Name<input name="name" required maxlength="120"></label>
 <label>Trigger rule<select name="business_rule_id" required>@foreach($rules as $rule)<option value="{{ $rule->id }}">{{ $rule->name }}</option>@endforeach</select></label>
@@ -16,6 +17,7 @@
 @empty<p>No workflows.</p>@endforelse
 <p>@if($workflows->previousPageUrl())<a href="{{ $workflows->previousPageUrl() }}">Previous</a>@endif @if($workflows->nextPageUrl())<a href="{{ $workflows->nextPageUrl() }}">Next</a>@endif</p></section>
 <section class="panel"><h2>Execution history</h2>@forelse($runs as $run)<p><strong>{{ $runLabels[$run->id]->workflow_name ?? ('Workflow #'.$run->workflow_id) }}</strong> · triggered by alert “{{ $runLabels[$run->id]->rule_name ?? ('#'.$run->business_alert_id) }}”@if(!empty($runLabels[$run->id]->alert_at)) at {{ $runLabels[$run->id]->alert_at }} UTC @endif · {{ str_replace('_',' ',$run->status) }} <small>(run #{{ $run->id }})</small></p>
+@if($run->status==='awaiting_approval'&&isset($runLabels[$run->id]))@php($why=$runLabels[$run->id])<p class="approval-why"><span class="risk-badge risk-low">Low risk · internal only</span> If approved: <strong>{{ \App\FluxAutomation\ActionRegistry::ACTIONS[$why->action] ?? 'run the workflow action' }}</strong>. Why: rule “{{ $why->rule_name }}” saw {{ $why->observed_count }} {{ $why->condition==='sync_failed'?'failed syncs':'events' }} in {{ $why->window_hours }}h ({{ str_contains((string)$why->condition,'below')?'below':'at or above' }} the threshold of {{ $why->threshold }}). Nothing outside OutraqHQ changes.</p>@endif
 @if($run->status==='awaiting_approval')<form method="post" action="{{ route('workflows.decide',$run->id) }}">@csrf<button name="approve" value="1">Approve</button> <button name="approve" value="0">Reject</button></form>@endif
 @empty<p>No runs.</p>@endforelse
 <p>@if($runs->previousPageUrl())<a href="{{ $runs->previousPageUrl() }}">Previous</a>@endif @if($runs->nextPageUrl())<a href="{{ $runs->nextPageUrl() }}">Next</a>@endif</p></section>

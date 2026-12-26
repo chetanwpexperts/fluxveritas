@@ -133,3 +133,5 @@ label{display:block;margin:14px 0;font-weight:600}input:not([type=checkbox]):not
 .pause-state{border-radius:8px;padding:12px 14px;border:1px solid var(--line)}.pause-state.paused{border-color:var(--danger);color:var(--danger)}.pause-state.running{background:var(--soft)}
 label.checkbox{display:flex;gap:8px;align-items:center;font-weight:500}label.checkbox input{width:auto}
 button.danger{background:var(--danger);border-color:var(--danger);color:var(--surface)}
+.risk-badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;border:1px solid var(--line)}.risk-badge.risk-low{background:var(--soft)}.risk-badge.risk-medium{border-color:var(--accent);color:var(--accent)}.risk-badge.risk-high{background:var(--danger);border-color:var(--danger);color:var(--surface)}
+.tool-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.tool-row label{flex:1 1 200px}.plain-list{margin:6px 0 10px;padding-left:20px}.pace-warning{border:1px solid var(--danger);border-radius:8px;padding:10px 12px}
