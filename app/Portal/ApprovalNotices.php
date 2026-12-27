@@ -48,8 +48,8 @@ final class ApprovalNotices
             ->distinct()->limit(200)->pluck('organization_id');
         foreach ($orgs as $org) {
             $org = (int) $org;
-            if (!$this->enabled($org)) {
-                // Owners switched emails off: settle the items so they are not sent later in a burst.
+            if (!$this->enabled($org) || DB::table('organizations')->where('id', $org)->whereNotNull('suspended_at')->exists()) {
+                // Emails off, or the workspace is suspended: settle the items so they are not sent later in a burst.
                 DB::table('approval_notices')->where('organization_id', $org)->whereNull('sent_at')->update(['sent_at' => now(), 'updated_at' => now()]);
                 continue;
             }

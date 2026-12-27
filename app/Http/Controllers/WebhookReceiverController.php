@@ -12,7 +12,7 @@ final class WebhookReceiverController extends Controller {
         $raw=$request->getContent();
         abort_if(strlen($raw)>65536,413);
         abort_unless($request->isJson(),415);
-        $source=WebhookSource::where('public_id',$publicId)->first();
+        $source=WebhookSource::where('public_id',$publicId)->whereIn('organization_id',\Illuminate\Support\Facades\DB::table('organizations')->whereNull('suspended_at')->select('id'))->first();
         $provider=$source?->provider??'outraq';
         if($provider==='outraq'){
             $timestamp=$request->header('X-Flux-Timestamp','');

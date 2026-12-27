@@ -8,8 +8,10 @@ class RequireActiveOrganization
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
-        abort_unless($user && $user->is_active && $user->organization_id &&
-            Organization::whereKey($user->organization_id)->exists(), 403);
+        abort_unless($user && $user->is_active && $user->organization_id, 403);
+        $org = Organization::whereKey($user->organization_id)->first(['id', 'suspended_at']);
+        abort_unless($org, 403);
+        abort_if($org->suspended_at !== null, 403, 'This workspace is suspended. Contact support at info@chetanbuilds.com.');
         return $next($request);
     }
 }

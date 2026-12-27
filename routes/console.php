@@ -66,3 +66,13 @@ Artisan::command('outraq:events:prune {organization} {--apply}', function (\App\
     $this->info(($apply?'Deleted: ':'Dry run eligible: ').$retention->prune($org,$apply).' (maximum 500)');
     return 0;
 })->purpose('Preview or prune completed business events for one organization');
+
+Artisan::command('outraq:platform-admin {email} {--revoke : Remove platform admin} {--apply : Make the change}', function (\App\Portal\PlatformAdmin $admin) {
+    $user=\App\Models\User::where('email',(string)$this->argument('email'))->first();
+    if(!$user){$this->error('No account with that email.');return 1;}
+    $grant=!$this->option('revoke');
+    if($grant&&(!$user->is_active||$user->email_verified_at===null)){$this->error('The account must be active and its email verified.');return 1;}
+    if(!$this->option('apply')){$this->info('Preview: '.$user->email.' would '.($grant?'become':'stop being').' a platform admin. Add --apply to make the change.');return 0;}
+    $changed=$admin->setAdmin($user,$grant);
+    $this->info($changed?($grant?'Platform admin granted.':'Platform admin revoked.'):'No change needed.');return 0;
+})->purpose('Grant or revoke platform admin for one account (server only)');

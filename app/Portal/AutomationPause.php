@@ -15,7 +15,9 @@ final class AutomationPause
 
     public function paused(int $organizationId): bool
     {
-        return DB::table('organizations')->where('id', $organizationId)->whereNotNull('automation_paused_at')->exists();
+        // A suspended workspace counts as paused, so no AI, MCP or workflow action starts.
+        return DB::table('organizations')->where('id', $organizationId)
+            ->where(fn ($q) => $q->whereNotNull('automation_paused_at')->orWhereNotNull('suspended_at'))->exists();
     }
 
     /** @return array{paused_at:string,by:?string,reason:?string}|null */

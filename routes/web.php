@@ -44,6 +44,14 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/{id}/tasks',[\App\Http\Controllers\ProjectWorkspaceController::class,'task'])->whereNumber('id')->name('projects.task');
         Route::post('/{id}/tasks/{taskId}/status',[\App\Http\Controllers\ProjectWorkspaceController::class,'status'])->whereNumber('id')->whereNumber('taskId')->name('projects.task.status');
     });
+    Route::middleware([\App\Http\Middleware\RequirePlatformAdmin::class,'throttle:30,1'])->prefix('platform')->name('platform.')->group(function(){
+        Route::get('/',[\App\Http\Controllers\PlatformAdminController::class,'index'])->name('index');
+        Route::get('/workspaces/{organization}',[\App\Http\Controllers\PlatformAdminController::class,'show'])->whereNumber('organization')->name('show');
+        Route::post('/workspaces/{organization}/plan',[\App\Http\Controllers\PlatformAdminController::class,'plan'])->whereNumber('organization')->name('plan');
+        Route::post('/workspaces/{organization}/suspend',[\App\Http\Controllers\PlatformAdminController::class,'suspend'])->whereNumber('organization')->name('suspend');
+        Route::post('/workspaces/{organization}/reactivate',[\App\Http\Controllers\PlatformAdminController::class,'reactivate'])->whereNumber('organization')->name('reactivate');
+        Route::post('/workspaces/{organization}/users/{user}',[\App\Http\Controllers\PlatformAdminController::class,'user'])->whereNumber(['organization','user'])->name('user');
+    });
     Route::middleware('throttle:30,1')->prefix('members')->group(function(){
         Route::get('/',[\App\Http\Controllers\MembershipController::class,'index'])->name('members.index');
         Route::post('/invite',[\App\Http\Controllers\MembershipController::class,'invite'])->name('members.invite');
