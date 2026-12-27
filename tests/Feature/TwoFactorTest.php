@@ -80,12 +80,15 @@ class TwoFactorTest extends TestCase
         $this->post('/two-factor', ['code' => strtolower($codes[0])])->assertRedirect('/dashboard');
         $this->assertSame(7, TwoFactor::recoveryLeft($u->fresh()));
         $this->post('/logout');
+        $this->travel(61)->seconds(); // the code form is also rate limited (5 per minute)
         $this->post('/login', $this->challenge('/login') + ['email' => 'owner@example.com', 'password' => self::PASSWORD]);
         $this->post('/two-factor', ['code' => $codes[0]])->assertSessionHasErrors('code');
         for ($i = 0; $i < 3; $i++) {
             $this->post('/two-factor', ['code' => 'WRONG-CODE'])->assertSessionHasErrors('code');
         }
         $this->post('/two-factor', ['code' => 'WRONG-CODE'])->assertRedirect('/login');
+        $this->post('/two-factor', ['code' => Totp::code($secret, Totp::step())])->assertStatus(429);
+        $this->travel(61)->seconds();
         $this->post('/two-factor', ['code' => Totp::code($secret, Totp::step())])->assertRedirect('/login');
         $this->assertGuest();
     }
