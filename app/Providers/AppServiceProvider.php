@@ -33,6 +33,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Workspace pages: each area (first URL segment) has its own counters, and viewing a
+        // page never uses up the budget for saving changes. Before this, every page shared one
+        // counter per user, so ordinary browsing could block an unrelated page with 429.
+        foreach ([10, 20, 30, 60] as $max) {
+            \Illuminate\Support\Facades\RateLimiter::for('portal-'.$max, function (\Illuminate\Http\Request $request) use ($max) {
+                $who = (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
+                $area = (string) ($request->segment(1) ?? 'home');
+                return $request->isMethodSafe()
+                    ? \Illuminate\Cache\RateLimiting\Limit::perMinute(max(60, $max * 3))->by('read:'.$area.':'.$who)
+                    : \Illuminate\Cache\RateLimiting\Limit::perMinute($max)->by('write:'.$area.':'.$who);
+            });
+        }
     }
 }
