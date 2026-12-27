@@ -63,7 +63,7 @@ final class WorkflowEngine {
     public function tick(): int {
         $count=0;
         // Paused workspaces are skipped here, so their waiting runs never crowd out other workspaces.
-        $active=BusinessRule::query()->select('business_rules.id')->join('organizations as o','o.id','=','business_rules.organization_id')->whereNull('o.automation_paused_at');
+        $active=BusinessRule::query()->select('business_rules.id')->join('organizations as o','o.id','=','business_rules.organization_id')->whereNull('o.automation_paused_at')->whereNull('o.suspended_at');
         $workflows=Workflow::whereIn('business_rule_id',$active)->select('id');
         foreach(WorkflowRun::where('status','queued')->whereIn('workflow_id',$workflows)->orderBy('id')->limit(100)->pluck('id') as $id){
             $count+=(int)$this->execute($id);

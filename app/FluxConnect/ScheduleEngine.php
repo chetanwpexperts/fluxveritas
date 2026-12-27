@@ -16,6 +16,7 @@ final class ScheduleEngine {
         $count=0;
         // Bounded work per scheduler invocation, oldest due first.
         $due=ToolConnection::where('auto_sync',true)->where('next_sync_at','<=',now())
+            ->whereIn('organization_id',\Illuminate\Support\Facades\DB::table('organizations')->whereNull('suspended_at')->select('id'))
             ->orderBy('next_sync_at')->orderBy('id')->limit(100)->get(['id','organization_id']);
         foreach ($due as $connection) {
             try {

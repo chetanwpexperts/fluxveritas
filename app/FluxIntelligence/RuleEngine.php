@@ -41,6 +41,7 @@ final class RuleEngine {
     }
     public function tick(): int {
         $rules=BusinessRule::where('enabled',true)->where('next_evaluation_at','<=',now())
+            ->whereIn('organization_id',\Illuminate\Support\Facades\DB::table('organizations')->whereNull('suspended_at')->select('id'))
             ->orderBy('next_evaluation_at')->orderBy('id')->limit(100)->get(['id','organization_id']);
         $created=0;
         foreach($rules as $rule){
