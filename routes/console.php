@@ -81,3 +81,28 @@ Artisan::command('outraq:launch-offer:expire', function () {
     $this->info('Workspaces moved back to Free: '.\App\Portal\LaunchOffer::expire());
 })->purpose('Move workspaces whose launch offer has ended back to the Free plan');
 \Illuminate\Support\Facades\Schedule::command('outraq:launch-offer:expire')->hourly()->withoutOverlapping(30);
+
+Artisan::command('outraq:email:learn-servers {--min=3 : Temporary domains a server must serve before it is blocked} {--limit=0 : Check only this many domains (0 = all)}', function () {
+    $min=max(2,(int)$this->option('min'));$limit=max(0,(int)$this->option('limit'));
+    $domains=\App\Portal\EmailPolicy::listedDomains();
+    if($limit>0){shuffle($domains);$domains=array_slice($domains,0,$limit);}
+    $hosts=[];$ips=[];$done=0;$total=count($domains);
+    foreach($domains as $domain){
+        foreach(\App\Portal\EmailPolicy::mailHosts($domain) as $host){
+            if($host===$domain||\App\Portal\EmailPolicy::sharedProvider($host)){continue;}
+            $hosts[$host][$domain]=true;
+            foreach(\App\Portal\EmailPolicy::hostIps($host) as $ip){$ips[$ip][$domain]=true;}
+        }
+        if(++$done%500===0){$this->line("Checked $done of $total domains");}
+    }
+    $rows=[];
+    foreach(['host'=>$hosts,'ip'=>$ips] as $kind=>$map){
+        foreach($map as $value=>$set){if(count($set)>=$min){$rows[]=['kind'=>$kind,'value'=>(string)$value,'domains'=>count($set),'updated_at'=>now()];}}
+    }
+    \Illuminate\Support\Facades\DB::transaction(function()use($rows){
+        \Illuminate\Support\Facades\DB::table('disposable_mail_servers')->delete();
+        foreach(array_chunk($rows,500) as $chunk){\Illuminate\Support\Facades\DB::table('disposable_mail_servers')->insert($chunk);}
+    });
+    $this->info('Checked '.$total.' domains. Blocked mail servers: '.count(array_filter($rows,fn($r)=>$r['kind']==='host')).' names, '.count(array_filter($rows,fn($r)=>$r['kind']==='ip')).' addresses.');
+})->purpose('Learn which mail servers temporary email services use (needs DNS; takes several minutes)');
+\Illuminate\Support\Facades\Schedule::command('outraq:email:learn-servers')->weeklyOn(0,'03:30')->withoutOverlapping(180)->runInBackground();

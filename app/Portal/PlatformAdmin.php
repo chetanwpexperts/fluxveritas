@@ -73,6 +73,62 @@ final class PlatformAdmin
         });
     }
 
+    public function approveOffer(User $admin, int $org, ?string $ip): bool
+    {
+        $this->guardWorkspace($admin, $org);
+        $ok = DB::transaction(function () use ($admin, $org, $ip) {
+            if (!LaunchOffer::approve($org)) {
+                return false;
+            }
+            $this->record($admin, 'offer_approved', $org, null, null, $ip);
+            return true;
+        });
+        if ($ok) {
+            $this->mailOwner($org, 'Your OutraqHQ launch offer is active', "Good news: your workspace now has the Team plan free until "
+                .LaunchOffer::endsAt($org)?->format('j M Y').". After that it moves to the Free plan; nothing is deleted.\n\n".route('billing.index'));
+        }
+        return $ok;
+    }
+
+    public function rejectOffer(User $admin, int $org, string $reason, ?string $ip): bool
+    {
+        $this->guardWorkspace($admin, $org);
+        $reason = $this->reason($reason);
+        return DB::transaction(function () use ($admin, $org, $reason, $ip) {
+            if (!LaunchOffer::reject($org)) {
+                return false;
+            }
+            $this->record($admin, 'offer_rejected', $org, null, $reason, $ip);
+            return true;
+        });
+    }
+
+    /** Emails platform admins when a workspace asks for the launch offer. Failures never block the owner. */
+    public static function notifyOfferRequest(int $org): void
+    {
+        try {
+            $admins = DB::table('users')->where('is_platform_admin', true)->where('is_active', true)->whereNotNull('email_verified_at')->pluck('email')->all();
+            $row = DB::table('organizations')->where('id', $org)->first(['name']);
+            $owner = (string) DB::table('users')->where('organization_id', $org)->where('role', 'owner')->orderBy('id')->value('email');
+            foreach ($admins as $to) {
+                \Illuminate\Support\Facades\Mail::raw("A workspace asked for the launch offer.\n\nWorkspace: ".($row->name ?? '')."\nOwner: ".$owner
+                    ."\n\nReview it in Platform admin: ".route('platform.show', $org), fn ($m) => $m->to($to)->subject('Launch offer request: '.($row->name ?? 'workspace')));
+            }
+        } catch (\Throwable) {
+        }
+    }
+
+    private function mailOwner(int $org, string $subject, string $body): void
+    {
+        try {
+            $owner = DB::table('users')->where('organization_id', $org)->where('role', 'owner')->where('is_active', true)->orderBy('id')->value('email');
+            if ($owner) {
+                \Illuminate\Support\Facades\Mail::raw($body, fn ($m) => $m->to($owner)->subject($subject));
+            }
+        } catch (\Throwable) {
+        }
+    }
+
     /** Grant or revoke from the server console only. */
     public function setAdmin(User $user, bool $admin): bool
     {

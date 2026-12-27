@@ -44,9 +44,13 @@ final class PlatformAdminController extends Controller
             'users' => DB::table('users')->count(),
             'new_7d' => DB::table('organizations')->where('created_at', '>=', now()->subDays(7))->count(),
             'offer_left' => \App\Portal\LaunchOffer::placesLeft(),
+            'offer_pending' => DB::table('organizations')->whereNotNull('offer_requested_at')->whereNull('offer_granted_at')->whereNull('offer_rejected_at')->count(),
         ];
         $plans = PlanCatalog::PLANS;
-        return view('platform.index', compact('workspaces', 'totals', 'q', 'status', 'plans'));
+        $offerRequests = DB::table('organizations as o')->leftJoinSub($owners, 'ow', 'ow.organization_id', '=', 'o.id')
+            ->whereNotNull('o.offer_requested_at')->whereNull('o.offer_granted_at')->whereNull('o.offer_rejected_at')
+            ->orderBy('o.offer_requested_at')->limit(50)->get(['o.id', 'o.name', 'o.created_at', 'o.offer_requested_at', 'ow.owner_email']);
+        return view('platform.index', compact('workspaces', 'totals', 'q', 'status', 'plans', 'offerRequests'));
     }
 
     public function show(Request $request, int $organization)
@@ -61,7 +65,8 @@ final class PlatformAdminController extends Controller
         $plans = PlanCatalog::PLANS;
         $plan = PlanCatalog::plan($org->id);
         $own = (int) $request->user()->organization_id === $org->id;
-        return view('platform.workspace', compact('org', 'usage', 'limits', 'members', 'actions', 'plans', 'plan', 'own'));
+        $offerStatus = \App\Portal\LaunchOffer::status($org->id);
+        return view('platform.workspace', compact('org', 'usage', 'limits', 'members', 'actions', 'plans', 'plan', 'own', 'offerStatus'));
     }
 
     public function plan(Request $request, PlatformAdmin $admin, int $organization)
@@ -83,6 +88,20 @@ final class PlatformAdminController extends Controller
         $request->validate(['current_password' => ['required', 'current_password']]);
         $changed = $admin->reactivate($request->user(), $organization, $request->ip());
         return back()->with('status', $changed ? 'Workspace reactivated.' : 'The workspace was already active.');
+    }
+
+    public function approveOffer(Request $request, PlatformAdmin $admin, int $organization)
+    {
+        $request->validate(['current_password' => ['required', 'current_password']]);
+        $ok = $admin->approveOffer($request->user(), $organization, $request->ip());
+        return back()->with('status', $ok ? 'Launch offer approved. The owner has been emailed.' : 'Could not approve: the request is not pending, the workspace is not on Free, or no places are left.');
+    }
+
+    public function rejectOffer(Request $request, PlatformAdmin $admin, int $organization)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200'], 'current_password' => ['required', 'current_password']]);
+        $ok = $admin->rejectOffer($request->user(), $organization, $data['reason'], $request->ip());
+        return back()->with('status', $ok ? 'Launch offer request rejected.' : 'That request is not pending.');
     }
 
     public function user(Request $request, PlatformAdmin $admin, int $organization, int $user)

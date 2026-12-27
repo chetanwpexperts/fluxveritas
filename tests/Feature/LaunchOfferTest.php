@@ -28,29 +28,59 @@ class LaunchOfferTest extends TestCase
         return $this->actingAs($u)->get($url);
     }
 
-    public function test_owner_gets_team_free_for_six_months_after_verifying_email_once(): void
+    private function grant(int $org): bool
+    {
+        return LaunchOffer::request($org) && LaunchOffer::approve($org);
+    }
+
+    private function admin(): User
+    {
+        $u = $this->user('admin@example.com');
+        DB::table('users')->where('id', $u->id)->update(['is_platform_admin' => true, 'email_verified_at' => now(),
+            'two_factor_secret' => \Illuminate\Support\Facades\Crypt::encryptString(\App\Portal\Totp::newSecret()), 'two_factor_confirmed_at' => now()]);
+        return $u->fresh();
+    }
+
+    public function test_owner_requests_after_verifying_email_and_the_admin_approves(): void
     {
         $this->get('/')->assertOk()->assertSee('Launch offer:')->assertSee('100 places left');
         $owner = $this->user('owner@example.com');
         $member = $this->user('member@example.com', 'member', $owner->organization_id);
         $other = $this->user('other-owner@example.com');
+        $admin = $this->admin();
 
         $this->verify($member)->assertRedirect(route('account.security'));
-        $this->assertSame('free', PlanCatalog::plan($owner->organization_id));
+        $this->assertSame('none', LaunchOffer::status($owner->organization_id));
 
-        $this->verify($owner)->assertRedirect(route('account.security'))->assertSessionHas('status', fn ($s) => str_contains($s, 'launch offer'));
+        $this->verify($owner)->assertRedirect(route('account.security'))->assertSessionHas('status', fn ($s) => str_contains($s, 'launch offer request'));
+        $this->assertSame('pending', LaunchOffer::status($owner->organization_id));
+        $this->assertSame('free', PlanCatalog::plan($owner->organization_id));
+        $this->assertSame(100, LaunchOffer::placesLeft());
+        $this->actingAs($owner)->get('/billing')->assertOk()->assertSee('your request is being checked');
+        $this->assertFalse(LaunchOffer::request($owner->organization_id), 'One request per workspace.');
+
+        $this->actingAs($admin)->get('/platform')->assertOk()->assertSee('Launch offer requests (1)')->assertSee('owner@example.com');
+        $this->actingAs($owner)->post('/platform/workspaces/'.$owner->organization_id.'/offer/approve', ['current_password' => 'secure-password-123'])->assertNotFound();
+        $this->actingAs($admin)->post('/platform/workspaces/'.$owner->organization_id.'/offer/approve', ['current_password' => 'wrong-password-000'])->assertSessionHasErrors('current_password');
+        $this->actingAs($admin)->post('/platform/workspaces/'.$owner->organization_id.'/offer/approve', ['current_password' => 'secure-password-123'])->assertRedirect();
+
         $this->assertSame('team', PlanCatalog::plan($owner->organization_id));
+        $this->assertSame('active', LaunchOffer::status($owner->organization_id));
         $ends = LaunchOffer::endsAt($owner->organization_id);
         $this->assertTrue($ends->between(now()->addMonths(6)->subDay(), now()->addMonths(6)->addDay()));
         $this->assertSame(99, LaunchOffer::placesLeft());
-        $this->actingAs($owner)->get('/billing')->assertOk()->assertSee('Launch offer:')->assertSee($ends->format('j M Y'));
-
-        // A second grant for the same workspace does nothing.
-        $this->assertFalse(LaunchOffer::grant($owner->organization_id));
-        $this->assertSame(99, LaunchOffer::placesLeft());
+        $this->assertDatabaseHas('platform_admin_actions', ['action' => 'offer_approved', 'organization_id' => $owner->organization_id]);
+        $this->actingAs($owner)->get('/billing')->assertOk()->assertSee($ends->format('j M Y'));
         $this->get('/')->assertSee('99 places left');
+
+        // Rejecting another request.
         $this->verify($other);
-        $this->assertSame(98, LaunchOffer::placesLeft());
+        $this->assertSame('pending', LaunchOffer::status($other->organization_id));
+        $this->actingAs($admin)->post('/platform/workspaces/'.$other->organization_id.'/offer/reject', ['reason' => 'Duplicate sign-up', 'current_password' => 'secure-password-123'])->assertRedirect();
+        $this->assertSame('rejected', LaunchOffer::status($other->organization_id));
+        $this->assertFalse(LaunchOffer::approve($other->organization_id));
+        $this->assertSame('free', PlanCatalog::plan($other->organization_id));
+        $this->assertSame(99, LaunchOffer::placesLeft());
     }
 
     public function test_cap_is_respected_and_the_offer_disappears_when_full(): void
@@ -58,13 +88,13 @@ class LaunchOfferTest extends TestCase
         config(['portal.launch_offer.cap' => 1]);
         $a = $this->user('a@example.com');
         $b = $this->user('b@example.com');
-        $this->assertTrue(LaunchOffer::grant($a->organization_id));
-        $this->assertFalse(LaunchOffer::grant($b->organization_id));
+        $this->assertTrue($this->grant($a->organization_id));
+        $this->assertFalse($this->grant($b->organization_id));
         $this->assertSame('free', PlanCatalog::plan($b->organization_id));
         $this->get('/')->assertOk()->assertDontSee('Launch offer:');
 
         config(['portal.launch_offer.cap' => 100, 'portal.launch_offer.enabled' => false]);
-        $this->assertFalse(LaunchOffer::grant($b->organization_id));
+        $this->assertFalse($this->grant($b->organization_id));
         $this->get('/')->assertOk()->assertDontSee('Launch offer:');
     }
 
@@ -72,15 +102,15 @@ class LaunchOfferTest extends TestCase
     {
         $paid = $this->user('paid@example.com');
         PlanCatalog::assign($paid->organization_id, 'business');
-        $this->assertFalse(LaunchOffer::grant($paid->organization_id));
+        $this->assertFalse($this->grant($paid->organization_id));
         $suspended = $this->user('sus@example.com');
         DB::table('organizations')->where('id', $suspended->organization_id)->update(['suspended_at' => now()]);
-        $this->assertFalse(LaunchOffer::grant($suspended->organization_id));
+        $this->assertFalse($this->grant($suspended->organization_id));
 
         $a = $this->user('a@example.com');
         $b = $this->user('b@example.com');
-        LaunchOffer::grant($a->organization_id);
-        LaunchOffer::grant($b->organization_id);
+        $this->grant($a->organization_id);
+        $this->grant($b->organization_id);
         DB::table('organizations')->whereIn('id', [$a->organization_id, $b->organization_id])->update(['offer_ends_at' => now()->subMinute()]);
         // The platform admin moved B to Business by hand: that choice stays.
         $admin = $this->user('admin@example.com');
@@ -92,6 +122,6 @@ class LaunchOfferTest extends TestCase
         $this->assertNull(LaunchOffer::endsAt($a->organization_id));
         $this->assertSame('business', PlanCatalog::plan($b->organization_id));
         $this->assertNotNull(DB::table('organizations')->where('id', $a->organization_id)->value('offer_granted_at'));
-        $this->assertFalse(LaunchOffer::grant($a->organization_id), 'A workspace gets the offer only once.');
+        $this->assertFalse($this->grant($a->organization_id), 'A workspace gets the offer only once.');
     }
 }
