@@ -8,6 +8,7 @@
 <section class="panel"><strong>Workspaces</strong><p>{{ number_format($totals['workspaces']) }}</p></section>
 <section class="panel"><strong>New in 7 days</strong><p>{{ number_format($totals['new_7d']) }}</p></section>
 <section class="panel"><strong>Users</strong><p>{{ number_format($totals['users']) }}</p></section>
+<section class="panel"><strong>Launch offer places left</strong><p>{{ number_format($totals['offer_left']) }}</p></section>
 <section class="panel"><strong>Suspended</strong><p>{{ number_format($totals['suspended']) }}</p></section>
 </div>
 <section class="panel"><form method="get" action="{{ route('platform.index') }}">
@@ -17,7 +18,7 @@
 <section class="panel"><h2>Workspaces</h2>
 <table><thead><tr><th scope="col">Workspace</th><th scope="col">Owner</th><th scope="col">Plan</th><th scope="col">Members</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead><tbody>
 @forelse($workspaces as $w)
-<tr><td><a href="{{ route('platform.show',$w->id) }}">{{ $w->name }}</a><br><small>{{ $w->slug }}</small></td><td>{{ $w->owner_email ?? '—' }}</td><td>{{ $plans[$w->plan]['label'] ?? 'Free' }}</td><td>{{ (int) $w->members }}</td><td>{{ \Illuminate\Support\Carbon::parse($w->created_at)->format('j M Y') }}</td><td>{{ $w->suspended_at ? 'Suspended' : 'Active' }}</td></tr>
+<tr><td><a href="{{ route('platform.show',$w->id) }}">{{ $w->name }}</a><br><small>{{ $w->slug }}</small></td><td>{{ $w->owner_email ?? '—' }}</td><td>{{ $plans[$w->plan]['label'] ?? 'Free' }}@if($w->offer_ends_at)<br><small>Offer until {{ \Illuminate\Support\Carbon::parse($w->offer_ends_at)->format('j M Y') }}</small>@endif</td><td>{{ (int) $w->members }}</td><td>{{ \Illuminate\Support\Carbon::parse($w->created_at)->format('j M Y') }}</td><td>{{ $w->suspended_at ? 'Suspended' : 'Active' }}</td></tr>
 @empty
 <tr><td colspan="6">No workspaces match.</td></tr>
 @endforelse

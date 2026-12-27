@@ -117,6 +117,7 @@
     "app/Portal/FormChallenge.php": "LegacyBusiness",
     "app/Portal/GettingStarted.php": "LegacyBusiness",
     "app/Portal/ImpactSimulator.php": "LegacyBusiness",
+    "app/Portal/LaunchOffer.php": "LegacyBusiness",
     "app/Portal/OutcomeLearning.php": "LegacyBusiness",
     "app/Portal/Permissions.php": "LegacyBusiness",
     "app/Portal/PlanCatalog.php": "LegacyBusiness",

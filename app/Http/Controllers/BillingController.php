@@ -11,6 +11,7 @@ final class BillingController extends Controller {
         $plan=PlanCatalog::plan($org);$plans=PlanCatalog::PLANS;
         [$usage,$limits]=WorkspaceUsage::for($org);
         $changes=DB::table('workspace_plan_changes')->where('organization_id',$org)->orderByDesc('id')->limit(10)->get();
-        return view('portal.billing',compact('plan','plans','usage','limits','changes'));
+        $offerEnds=\App\Portal\LaunchOffer::endsAt($org);
+        return view('portal.billing',compact('plan','plans','usage','limits','changes','offerEnds'));
     }
 }
