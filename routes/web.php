@@ -22,6 +22,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/two-factor',[\App\Http\Controllers\TwoFactorController::class,'answer'])->middleware('throttle:5,1,two-factor:')->name('two-factor.answer');
     Route::post('/register',[PortalAuthController::class,'register'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':register']);
 });
+Route::middleware('throttle:20,1,social:')->group(function(){
+    Route::get('/auth/{provider}',[\App\Http\Controllers\SocialLoginController::class,'redirect'])->whereIn('provider',['google','facebook'])->name('social.redirect');
+    Route::get('/auth/{provider}/callback',[\App\Http\Controllers\SocialLoginController::class,'callback'])->whereIn('provider',['google','facebook'])->name('social.callback');
+});
+Route::middleware(['guest','throttle:10,1,social-finish:'])->group(function(){
+    Route::get('/auth-finish',[\App\Http\Controllers\SocialLoginController::class,'finishForm'])->name('social.finish');
+    Route::post('/auth-finish',[\App\Http\Controllers\SocialLoginController::class,'finish'])->name('social.finish.save');
+});
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth',RequireActiveOrganization::class])->group(function(){
     Route::get('/account/security',[\App\Http\Controllers\AccountSecurityController::class,'notice'])->name('account.security');
@@ -36,6 +44,7 @@ Route::middleware(['auth',RequireActiveOrganization::class])->group(function(){
         Route::post('/disable',[\App\Http\Controllers\TwoFactorController::class,'disable'])->name('disable');
         Route::post('/workspace',[\App\Http\Controllers\TwoFactorController::class,'requireForWorkspace'])->name('workspace');
     });
+    Route::post('/account/social/{provider}/disconnect',[\App\Http\Controllers\SocialLoginController::class,'disconnect'])->whereIn('provider',['google','facebook'])->middleware('throttle:10,1,social-disconnect:')->name('social.disconnect');
     Route::post('/account/revoke-sessions',[\App\Http\Controllers\AccountSecurityController::class,'revoke'])->middleware('throttle:5,1')->name('account.revoke');
 });
 Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\RequireVerifiedPortalEmail::class,\App\Http\Middleware\RequireTwoFactorWhenEnforced::class])->group(function () {

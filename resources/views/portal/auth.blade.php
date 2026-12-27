@@ -5,6 +5,11 @@
 <p class="muted">Your workspace works without an AI subscription.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<ul class="error" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
+@php($socialProviders=\App\Portal\SocialLogin::available())
+@if($socialProviders)
+<div class="social-login">@foreach($socialProviders as $p)<a class="btn" href="{{ route('social.redirect',$p) }}">Continue with {{ ['google'=>'Google','facebook'=>'Facebook'][$p] }}</a>@endforeach</div>
+<p class="muted social-or">or with email</p>
+@endif
 <form method="post" action="{{ route($register ? 'register' : 'login') }}">@csrf
 @if($register)
 <label>Organization<input name="organization" required maxlength="150" value="{{ old('organization') }}" autocomplete="organization"></label>
