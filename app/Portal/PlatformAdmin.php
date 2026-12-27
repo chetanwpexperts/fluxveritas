@@ -21,6 +21,8 @@ final class PlatformAdmin
         }
         DB::transaction(function () use ($admin, $org, $plan, $before, $ip) {
             PlanCatalog::assign($org, $plan);
+            // A plan set by the admin replaces any launch offer, so it does not revert later.
+            DB::table('organizations')->where('id', $org)->update(['offer_ends_at' => null]);
             $this->record($admin, 'plan_changed', $org, null, $before.' → '.$plan, $ip);
         });
         return true;
