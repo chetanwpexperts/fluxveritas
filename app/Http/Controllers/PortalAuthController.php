@@ -39,15 +39,8 @@ class PortalAuthController extends Controller
         if (!Auth::validate($data + ['is_active'=>true])) {
             return back()->withErrors(['email'=>'Invalid credentials.'])->onlyInput('email');
         }
-        $user = Auth::getLastAttempted();
-        $request->session()->regenerate();
-        if (\App\Portal\TwoFactor::enabled($user)) {
-            // Password is right; the session is signed in only after the authenticator code.
-            $request->session()->put('two_factor_login', ['id'=>$user->id,'at'=>time(),'tries'=>0]);
-            return redirect()->route('two-factor.challenge');
-        }
-        Auth::login($user);
-        return redirect()->intended(route('dashboard'));
+        // Password is right; with two-factor login on, the session is signed in only after the code.
+        return \App\Portal\LoginFlow::complete($request, Auth::getLastAttempted());
     }
     public function logout(Request $request)
     {

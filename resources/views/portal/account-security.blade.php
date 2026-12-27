@@ -41,6 +41,19 @@ $workspaceRequires=\App\Http\Controllers\TwoFactorController::workspaceRequires(
 <label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label>
 <button>{{ $workspaceRequires?'Make it optional':'Require it for everyone' }}</button></form></section>
 @endif
+@php($socialProviders=\App\Portal\SocialLogin::available())
+@php($connected=\Illuminate\Support\Facades\DB::table('social_accounts')->where('user_id',$user->id)->pluck('provider')->all())
+@if($socialProviders||$connected)
+<section class="panel"><h2>Sign in with Google or Facebook</h2>
+@foreach(['google'=>'Google','facebook'=>'Facebook'] as $p=>$name)
+@if(in_array($p,$connected,true))
+<form method="post" action="{{ route('social.disconnect',$p) }}">@csrf<p>{{ $name }}: <strong>connected</strong> <button class="secondary">Disconnect</button></p></form>
+@elseif(in_array($p,$socialProviders,true))
+<p>{{ $name }}: not connected · <a href="{{ route('social.redirect',$p) }}">Connect {{ $name }}</a></p>
+@endif
+@endforeach
+</section>
+@endif
 <section class="panel"><h2>Sign out all devices</h2><p>Revokes database-backed sessions, including this device. Enter your current password to confirm.</p>
 <form method="post" action="{{ route('account.revoke') }}">@csrf<label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><button>Revoke sessions</button></form></section>
 @endsection
