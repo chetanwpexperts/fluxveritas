@@ -7,6 +7,9 @@ use App\Http\Middleware\RequireActiveOrganization;
 use App\Models\Organization;
 
 Route::get('/', fn () => view('landing.index'));
+Route::view('/privacy','legal.privacy')->name('legal.privacy');
+Route::view('/terms','legal.terms')->name('legal.terms');
+Route::view('/data-deletion','legal.deletion')->name('legal.deletion');
 Route::middleware('guest')->group(function () {
     Route::get('/form-challenge',[\App\Http\Controllers\FormChallengeController::class,'refresh'])->middleware('throttle:60,1,challenge-pages:')->name('form.challenge');
     Route::view('/forgot-password','portal.password-forgot')->middleware('throttle:60,1,challenge-pages:')->name('password.request');
