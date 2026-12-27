@@ -23,7 +23,7 @@
 <button>Connect Razorpay</button></form>
 <form class="panel" method="post" action="{{ route('webhooks.quick','whatsapp') }}">@csrf
 <h2>WhatsApp Business</h2>
-<p>Customer messages and delivery problems from the WhatsApp Business Platform (Cloud API).</p>
+<p>Incoming messages and delivery problems from the WhatsApp Business Platform (Cloud API).</p>
 <ol class="steps"><li>In your Meta app, open <strong>App settings → Basic</strong> and copy the <strong>App secret</strong>.</li><li>Paste it below and click Connect.</li><li>On the next page, copy the address and verify token into <strong>WhatsApp → Configuration → Webhook</strong>.</li></ol>
 <label>Name<input name="name" value="WhatsApp Business" required maxlength="120"></label>
 <label>Meta app secret<input name="secret" required pattern="[A-Fa-f0-9]{32}" maxlength="32" autocomplete="off" placeholder="32 characters from Meta"></label>
