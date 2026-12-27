@@ -22,6 +22,11 @@ class PlatformAdminTest extends TestCase
         $u = new User(['name' => 'Person '.$email, 'email' => $email, 'password' => self::PASSWORD]);
         $u->organization_id = $org; $u->role = $role; $u->is_active = true; $u->email_verified_at = now();
         $u->is_platform_admin = $admin;
+        if ($admin) {
+            // Platform admin needs two-factor login.
+            $u->two_factor_secret = \Illuminate\Support\Facades\Crypt::encryptString(\App\Portal\Totp::newSecret());
+            $u->two_factor_confirmed_at = now();
+        }
         $u->save();
         return $u;
     }
@@ -35,6 +40,9 @@ class PlatformAdminTest extends TestCase
         $this->actingAs($customer)->get('/platform')->assertNotFound();
         $this->actingAs($customer)->get('/platform/workspaces/'.$customer->organization_id)->assertNotFound();
         $this->actingAs($customer)->get('/dashboard')->assertOk()->assertDontSee('Platform admin');
+        $noTwoFactor = $this->user('admin-without-2fa@example.com');
+        \Illuminate\Support\Facades\DB::table('users')->where('id', $noTwoFactor->id)->update(['is_platform_admin' => true]);
+        $this->actingAs($noTwoFactor->fresh())->get('/platform')->assertRedirect('/account/security');
 
         $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Platform admin');
         $this->actingAs($admin)->get('/platform')->assertOk()->assertSee('Org owner@customer.test')->assertSee('owner@customer.test');
