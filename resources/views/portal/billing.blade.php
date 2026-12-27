@@ -3,6 +3,7 @@
 @section('content')
 <section class="panel hero"><p class="eyebrow">Workspace / Plan</p><h1>Plans and usage</h1>
 <p>Your plan: <strong>{{ $plans[$plan]['label'] }}</strong>. Plans differ only in how much you can connect and store. Every plan includes every feature.</p>
+@if($offerEnds)<p role="status"><strong>Launch offer:</strong> your workspace has the {{ $plans[$plan]['label'] }} plan free until {{ $offerEnds->format('j M Y') }}. After that it moves to Free. Nothing is deleted; new items wait if you are over a Free limit.</p>@endif
 <p class="muted">Online payment is not available yet. To move to a larger plan, contact us and we will switch your workspace.</p></section>
 <section class="panel"><h2>Included in every plan</h2>
 <ul class="included">

@@ -19,6 +19,7 @@ class AccountSecurityTest extends TestCase {
     }
     public function test_optional_verification_gate_and_signed_link(): void{
         Notification::fake();$u=$this->owner();
+        config(['portal.launch_offer.enabled'=>false]); // the launch offer redirect is covered in LaunchOfferTest
         $this->actingAs($u)->get('/dashboard')->assertOk();
         config(['portal.require_verified_email'=>true]);
         $this->get('/dashboard')->assertRedirect(route('verification.notice'));

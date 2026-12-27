@@ -24,7 +24,7 @@ final class PlatformAdminController extends Controller
         $query = DB::table('organizations as o')
             ->leftJoinSub($owners, 'ow', 'ow.organization_id', '=', 'o.id')
             ->leftJoinSub($members, 'm', 'm.organization_id', '=', 'o.id')
-            ->select(['o.id', 'o.name', 'o.slug', 'o.plan', 'o.created_at', 'o.suspended_at', 'ow.owner_email', 'm.members']);
+            ->select(['o.id', 'o.name', 'o.slug', 'o.plan', 'o.created_at', 'o.suspended_at', 'o.offer_ends_at', 'ow.owner_email', 'm.members']);
         if ($q !== '') {
             $like = '%'.addcslashes($q, '%_\\').'%';
             $query->where(function ($w) use ($like) {
@@ -43,6 +43,7 @@ final class PlatformAdminController extends Controller
             'suspended' => DB::table('organizations')->whereNotNull('suspended_at')->count(),
             'users' => DB::table('users')->count(),
             'new_7d' => DB::table('organizations')->where('created_at', '>=', now()->subDays(7))->count(),
+            'offer_left' => \App\Portal\LaunchOffer::placesLeft(),
         ];
         $plans = PlanCatalog::PLANS;
         return view('platform.index', compact('workspaces', 'totals', 'q', 'status', 'plans'));

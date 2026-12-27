@@ -76,3 +76,8 @@ Artisan::command('outraq:platform-admin {email} {--revoke : Remove platform admi
     $changed=$admin->setAdmin($user,$grant);
     $this->info($changed?($grant?'Platform admin granted.':'Platform admin revoked.'):'No change needed.');return 0;
 })->purpose('Grant or revoke platform admin for one account (server only)');
+
+Artisan::command('outraq:launch-offer:expire', function () {
+    $this->info('Workspaces moved back to Free: '.\App\Portal\LaunchOffer::expire());
+})->purpose('Move workspaces whose launch offer has ended back to the Free plan');
+\Illuminate\Support\Facades\Schedule::command('outraq:launch-offer:expire')->hourly()->withoutOverlapping(30);
