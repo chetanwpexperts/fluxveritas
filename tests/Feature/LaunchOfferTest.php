@@ -38,7 +38,7 @@ class LaunchOfferTest extends TestCase
         $this->verify($member)->assertRedirect(route('account.security'));
         $this->assertSame('free', PlanCatalog::plan($owner->organization_id));
 
-        $this->verify($owner)->assertRedirect(route('billing.index'));
+        $this->verify($owner)->assertRedirect(route('account.security'))->assertSessionHas('status', fn ($s) => str_contains($s, 'launch offer'));
         $this->assertSame('team', PlanCatalog::plan($owner->organization_id));
         $ends = LaunchOffer::endsAt($owner->organization_id);
         $this->assertTrue($ends->between(now()->addMonths(6)->subDay(), now()->addMonths(6)->addDay()));
