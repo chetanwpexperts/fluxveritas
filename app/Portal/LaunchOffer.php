@@ -33,7 +33,12 @@ final class LaunchOffer
 
     public static function placesLeft(): int
     {
-        $granted = (int) DB::table('launch_offer_state')->where('id', 1)->value('granted');
+        try {
+            $granted = (int) DB::table('launch_offer_state')->where('id', 1)->value('granted');
+        } catch (\Illuminate\Database\QueryException) {
+            // Public pages must not fail if the database is unavailable or not migrated: the offer is just hidden.
+            return 0;
+        }
         return max(0, self::cap() - $granted);
     }
 
