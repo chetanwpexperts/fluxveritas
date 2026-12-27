@@ -29,7 +29,7 @@ Route::middleware(['auth',RequireActiveOrganization::class])->group(function(){
     Route::post('/account/revoke-sessions',[\App\Http\Controllers\AccountSecurityController::class,'revoke'])->middleware('throttle:5,1')->name('account.revoke');
 });
 Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\RequireVerifiedPortalEmail::class])->group(function () {
-    Route::middleware('throttle:60,1')->prefix('projects')->group(function(){
+    Route::middleware('throttle:portal-60')->prefix('projects')->group(function(){
         Route::get('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'index'])->name('projects.index');
         Route::post('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'create'])->name('projects.create');
         Route::post('/teams',[\App\Http\Controllers\ProjectWorkspaceController::class,'team'])->name('projects.team');
@@ -44,7 +44,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/{id}/tasks',[\App\Http\Controllers\ProjectWorkspaceController::class,'task'])->whereNumber('id')->name('projects.task');
         Route::post('/{id}/tasks/{taskId}/status',[\App\Http\Controllers\ProjectWorkspaceController::class,'status'])->whereNumber('id')->whereNumber('taskId')->name('projects.task.status');
     });
-    Route::middleware([\App\Http\Middleware\RequirePlatformAdmin::class,'throttle:30,1'])->prefix('platform')->name('platform.')->group(function(){
+    Route::middleware([\App\Http\Middleware\RequirePlatformAdmin::class,'throttle:portal-30'])->prefix('platform')->name('platform.')->group(function(){
         Route::get('/',[\App\Http\Controllers\PlatformAdminController::class,'index'])->name('index');
         Route::get('/workspaces/{organization}',[\App\Http\Controllers\PlatformAdminController::class,'show'])->whereNumber('organization')->name('show');
         Route::post('/workspaces/{organization}/plan',[\App\Http\Controllers\PlatformAdminController::class,'plan'])->whereNumber('organization')->name('plan');
@@ -52,25 +52,25 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/workspaces/{organization}/reactivate',[\App\Http\Controllers\PlatformAdminController::class,'reactivate'])->whereNumber('organization')->name('reactivate');
         Route::post('/workspaces/{organization}/users/{user}',[\App\Http\Controllers\PlatformAdminController::class,'user'])->whereNumber(['organization','user'])->name('user');
     });
-    Route::middleware('throttle:30,1')->prefix('members')->group(function(){
+    Route::middleware('throttle:portal-30')->prefix('members')->group(function(){
         Route::get('/',[\App\Http\Controllers\MembershipController::class,'index'])->name('members.index');
         Route::post('/invite',[\App\Http\Controllers\MembershipController::class,'invite'])->name('members.invite');
         Route::post('/invitations/{id}/revoke',[\App\Http\Controllers\MembershipController::class,'revoke'])->whereNumber('id')->name('members.revoke');
         Route::post('/{id}/update',[\App\Http\Controllers\MembershipController::class,'update'])->whereNumber('id')->name('members.update');
     });
-    Route::get('/activity',[\App\Http\Controllers\ActivityController::class,'index'])->middleware('throttle:30,1')->name('activity.index');
-    Route::middleware('throttle:20,1')->prefix('control')->group(function(){
+    Route::get('/activity',[\App\Http\Controllers\ActivityController::class,'index'])->middleware('throttle:portal-30')->name('activity.index');
+    Route::middleware('throttle:portal-20')->prefix('control')->group(function(){
         Route::get('/',[\App\Http\Controllers\AutomationPauseController::class,'index'])->name('control.index');
         Route::post('/pause',[\App\Http\Controllers\AutomationPauseController::class,'pause'])->name('control.pause');
         Route::post('/resume',[\App\Http\Controllers\AutomationPauseController::class,'resume'])->name('control.resume');
         Route::post('/approval-emails',[\App\Http\Controllers\AutomationPauseController::class,'approvalEmails'])->name('control.approval-emails');
     });
-    Route::middleware('throttle:10,1')->prefix('agents')->group(function(){
+    Route::middleware('throttle:portal-10')->prefix('agents')->group(function(){
         Route::get('/',[\App\Http\Controllers\AgentController::class,'index'])->name('agents.index');
         Route::post('/{identity}/{action}',[\App\Http\Controllers\AgentController::class,'lifecycle'])->where(['identity'=>'[0-9a-f]{64}','action'=>'suspend|reinstate|revoke'])->name('agents.lifecycle');
         Route::post('/{identity}/sponsor',[\App\Http\Controllers\AgentController::class,'sponsor'])->where('identity','[0-9a-f]{64}')->name('agents.sponsor');
     });
-    Route::middleware('throttle:10,1')->prefix('mcp')->group(function(){
+    Route::middleware('throttle:portal-10')->prefix('mcp')->group(function(){
         Route::get('/execution',[\App\Http\Controllers\McpExecutionController::class,'index'])->name('mcp.execution');
         Route::post('/{id}/permissions',[\App\Http\Controllers\McpExecutionController::class,'permissions'])->whereNumber('id')->name('mcp.permissions');
         Route::post('/{id}/request',[\App\Http\Controllers\McpExecutionController::class,'requestRun'])->whereNumber('id')->name('mcp.request');
@@ -81,7 +81,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/{id}/discover',[\App\Http\Controllers\McpController::class,'discover'])->whereNumber('id')->name('mcp.discover');
         Route::delete('/{id}',[\App\Http\Controllers\McpController::class,'remove'])->whereNumber('id')->name('mcp.remove');
     });
-    Route::middleware('throttle:30,1')->prefix('workflows')->group(function(){
+    Route::middleware('throttle:portal-30')->prefix('workflows')->group(function(){
         Route::get('/',[\App\Http\Controllers\WorkflowController::class,'index'])->name('workflows.index');
         Route::get('/templates',[\App\Http\Controllers\AutomationTemplateController::class,'index'])->name('workflows.templates');
         Route::get('/templates/{key}',[\App\Http\Controllers\AutomationTemplateController::class,'show'])->name('workflows.templates.show');
@@ -93,7 +93,7 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/{id}/disable',[\App\Http\Controllers\WorkflowController::class,'disable'])->whereNumber('id')->name('workflows.disable');
         Route::post('/items/{id}/complete',[\App\Http\Controllers\WorkflowController::class,'complete'])->whereNumber('id')->name('workflows.complete');
     });
-    Route::middleware('throttle:30,1')->prefix('rules')->group(function(){
+    Route::middleware('throttle:portal-30')->prefix('rules')->group(function(){
         Route::get('/',[\App\Http\Controllers\BusinessRuleController::class,'index'])->name('rules.index');
         Route::post('/',[\App\Http\Controllers\BusinessRuleController::class,'create'])->name('rules.create');
         Route::post('/{id}/evaluate',[\App\Http\Controllers\BusinessRuleController::class,'evaluate'])->whereNumber('id')->name('rules.evaluate');
@@ -102,44 +102,44 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::delete('/{id}',[\App\Http\Controllers\BusinessRuleController::class,'remove'])->whereNumber('id')->name('rules.remove');
     });
     Route::get('/intelligence', [\App\Http\Controllers\IntelligenceController::class,'index'])->name('intelligence.index');
-    Route::middleware('throttle:20,1')->group(function(){
+    Route::middleware('throttle:portal-20')->group(function(){
         Route::get('/assistant',[\App\Http\Controllers\BusinessAssistantController::class,'index'])->name('assistant.index');
         Route::post('/assistant',[\App\Http\Controllers\BusinessAssistantController::class,'ask'])->name('assistant.ask');
     });
-    Route::middleware('throttle:30,1')->group(function(){
+    Route::middleware('throttle:portal-30')->group(function(){
         Route::get('/reports',[\App\Http\Controllers\WorkspaceReportController::class,'index'])->name('reports.index');
-        Route::get('/reports/export',[\App\Http\Controllers\WorkspaceReportController::class,'export'])->name('reports.export');
+        Route::get('/reports/export',[\App\Http\Controllers\WorkspaceReportController::class,'export'])->middleware('throttle:10,1,report-export:')->name('reports.export');
         Route::get('/dashboard/preferences',[\App\Http\Controllers\WorkspaceReportController::class,'preferences'])->name('dashboard.preferences');
         Route::post('/dashboard/preferences',[\App\Http\Controllers\WorkspaceReportController::class,'savePreferences'])->name('dashboard.preferences.save');
         Route::post('/dashboard/preferences/reset',[\App\Http\Controllers\WorkspaceReportController::class,'resetPreferences'])->name('dashboard.preferences.reset');
     });
-    Route::get('/billing',[\App\Http\Controllers\BillingController::class,'index'])->middleware('throttle:20,1')->name('billing.index');
-    Route::middleware('throttle:20,1')->prefix('conflicts')->group(function(){
+    Route::get('/billing',[\App\Http\Controllers\BillingController::class,'index'])->middleware('throttle:portal-20')->name('billing.index');
+    Route::middleware('throttle:portal-20')->prefix('conflicts')->group(function(){
         Route::get('/',[\App\Http\Controllers\ConflictController::class,'index'])->name('conflicts.index');
         Route::get('/{id}',[\App\Http\Controllers\ConflictController::class,'show'])->whereNumber('id')->name('conflicts.show');
         Route::post('/{id}/comparisons',[\App\Http\Controllers\ConflictController::class,'add'])->whereNumber('id')->name('conflicts.add');
         Route::delete('/{id}/comparisons/{pairId}',[\App\Http\Controllers\ConflictController::class,'remove'])->whereNumber('id')->whereNumber('pairId')->name('conflicts.remove');
     });
-    Route::middleware('throttle:30,1')->prefix('entities')->group(function(){
+    Route::middleware('throttle:portal-30')->prefix('entities')->group(function(){
         Route::get('/',[\App\Http\Controllers\EntityMappingController::class,'index'])->name('entities.index');
         Route::post('/',[\App\Http\Controllers\EntityMappingController::class,'create'])->name('entities.create');
         Route::get('/{id}',[\App\Http\Controllers\EntityMappingController::class,'show'])->whereNumber('id')->name('entities.show');
         Route::post('/{id}/links',[\App\Http\Controllers\EntityMappingController::class,'link'])->whereNumber('id')->name('entities.link');
         Route::delete('/{id}/links/{linkId}',[\App\Http\Controllers\EntityMappingController::class,'unlink'])->whereNumber('id')->whereNumber('linkId')->name('entities.unlink');
     });
-    Route::middleware('throttle:20,1')->prefix('simulation')->group(function(){
+    Route::middleware('throttle:portal-20')->prefix('simulation')->group(function(){
         Route::get('/',[\App\Modules\Simulation\Presentation\ImpactSimulatorController::class,'index'])->name('simulation.index');
         Route::get('/{id}',[\App\Modules\Simulation\Presentation\ImpactSimulatorController::class,'show'])->whereNumber('id')->name('simulation.show');
         Route::post('/{id}',[\App\Modules\Simulation\Presentation\ImpactSimulatorController::class,'compare'])->whereNumber('id')->name('simulation.compare');
     });
-    Route::middleware('throttle:20,1')->prefix('goals')->group(function(){
+    Route::middleware('throttle:portal-20')->prefix('goals')->group(function(){
         Route::get('/',[\App\Http\Controllers\BusinessGoalController::class,'index'])->name('goals.index');
         Route::post('/',[\App\Http\Controllers\BusinessGoalController::class,'create'])->name('goals.create');
         Route::get('/{id}',[\App\Http\Controllers\BusinessGoalController::class,'show'])->whereNumber('id')->name('goals.show');
         Route::post('/{id}/observe',[\App\Http\Controllers\BusinessGoalController::class,'observe'])->whereNumber('id')->name('goals.observe');
         Route::post('/{id}/archive',[\App\Http\Controllers\BusinessGoalController::class,'archive'])->whereNumber('id')->name('goals.archive');
     });
-    Route::middleware('throttle:20,1')->prefix('memory')->group(function(){
+    Route::middleware('throttle:portal-20')->prefix('memory')->group(function(){
         Route::get('/',[\App\Http\Controllers\BusinessMemoryController::class,'index'])->name('memory.index');
         Route::post('/',[\App\Http\Controllers\BusinessMemoryController::class,'create'])->name('memory.create');
         Route::get('/{id}',[\App\Http\Controllers\BusinessMemoryController::class,'show'])->whereNumber('id')->name('memory.show');
@@ -149,22 +149,22 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
     Route::get('/risk',[\App\Http\Controllers\BusinessRiskController::class,'index'])->middleware('throttle:5,1,risk:')->name('risk.index');
     Route::get('/learning',[\App\Http\Controllers\OutcomeLearningController::class,'index'])->middleware('throttle:10,1,learning:')->name('learning.index');
     Route::get('/decisions',[\App\Http\Controllers\DecisionEngineController::class,'index'])->middleware('throttle:10,1,decisions:')->name('decisions.index');
-    Route::get('/evidence',[\App\Http\Controllers\EvidenceController::class,'index'])->middleware('throttle:20,1')->name('evidence.index');
+    Route::get('/evidence',[\App\Http\Controllers\EvidenceController::class,'index'])->middleware('throttle:portal-20')->name('evidence.index');
     Route::get('/dashboard',[\App\Http\Controllers\DashboardController::class,'index'])->name('dashboard');
-    Route::post('/dashboard/getting-started/dismiss',[\App\Http\Controllers\DashboardController::class,'dismissGettingStarted'])->middleware('throttle:10,1')->name('dashboard.getting-started.dismiss');
-    Route::middleware('throttle:10,1')->prefix('integrations/webhooks')->group(function () {
+    Route::post('/dashboard/getting-started/dismiss',[\App\Http\Controllers\DashboardController::class,'dismissGettingStarted'])->middleware('throttle:portal-10')->name('dashboard.getting-started.dismiss');
+    Route::middleware('throttle:portal-10')->prefix('integrations/webhooks')->group(function () {
         Route::get('/', [\App\Http\Controllers\WebhookSourceController::class,'index'])->name('webhooks.index');
         Route::post('/', [\App\Http\Controllers\WebhookSourceController::class,'create'])->name('webhooks.create');
         Route::post('/quick/{provider}', [\App\Http\Controllers\WebhookSourceController::class,'quick'])->whereIn('provider',['shopify','razorpay'])->name('webhooks.quick');
         Route::post('/{id}/rotate', [\App\Http\Controllers\WebhookSourceController::class,'rotate'])->whereNumber('id')->name('webhooks.rotate');
         Route::delete('/{id}', [\App\Http\Controllers\WebhookSourceController::class,'remove'])->whereNumber('id')->name('webhooks.remove');
     });
-    Route::middleware('throttle:20,1')->group(function(){
+    Route::middleware('throttle:portal-20')->group(function(){
         Route::get('/mapping',[\App\Http\Controllers\MappingPreviewController::class,'index'])->name('mapping.index');
         Route::post('/mapping',[\App\Http\Controllers\MappingPreviewController::class,'preview'])->name('mapping.preview');
     });
-    Route::get('/marketplace',[\App\Http\Controllers\MarketplaceController::class,'index'])->middleware('throttle:60,1')->name('marketplace.index');
-    Route::middleware('throttle:10,1')->prefix('integrations')->group(function () {
+    Route::get('/marketplace',[\App\Http\Controllers\MarketplaceController::class,'index'])->middleware('throttle:portal-60')->name('marketplace.index');
+    Route::middleware('throttle:portal-10')->prefix('integrations')->group(function () {
         Route::get('/', [\App\Http\Controllers\ToolConnectionController::class,'index'])->name('tools.index');
         Route::get('/setup/{driver}',[\App\Http\Controllers\ConnectorSetupController::class,'setup'])->name('tools.setup');
         Route::get('/{id}',[\App\Http\Controllers\ConnectorSetupController::class,'show'])->whereNumber('id')->name('tools.detail');
@@ -174,13 +174,13 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/{id}/schedule', [\App\Http\Controllers\ToolConnectionController::class,'schedule'])->whereNumber('id')->name('tools.schedule');
         Route::delete('/{id}', [\App\Http\Controllers\ToolConnectionController::class,'remove'])->whereNumber('id')->name('tools.remove');
     });
-    Route::middleware('throttle:20,1')->prefix('ai')->group(function(){
+    Route::middleware('throttle:portal-20')->prefix('ai')->group(function(){
         Route::get('/',[\App\Http\Controllers\AiExecutionController::class,'index'])->name('ai.execution');
         Route::post('/generate',[\App\Http\Controllers\AiExecutionController::class,'generate'])->name('ai.generate');
         Route::post('/limit',[\App\Http\Controllers\AiExecutionController::class,'limit'])->name('ai.limit');
         Route::delete('/runs/{id}',[\App\Http\Controllers\AiExecutionController::class,'remove'])->whereNumber('id')->name('ai.run.remove');
     });
-    Route::middleware('throttle:20,1')->prefix('settings/ai')->group(function () {
+    Route::middleware('throttle:portal-20')->prefix('settings/ai')->group(function () {
         Route::get('/', [AiSettingsController::class, 'index'])->name('ai.index');
         Route::post('/', [AiSettingsController::class, 'save'])->name('ai.save');
         Route::post('/{provider}/test', [AiSettingsController::class, 'test'])->name('ai.test');
