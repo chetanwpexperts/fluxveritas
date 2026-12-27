@@ -18,6 +18,8 @@ Route::middleware('guest')->group(function () {
     Route::view('/login','portal.auth',['register'=>false])->middleware('throttle:60,1,challenge-pages:')->name('login');
     Route::view('/register','portal.auth',['register'=>true])->middleware('throttle:60,1,challenge-pages:')->name('register');
     Route::post('/login',[PortalAuthController::class,'login'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':login']);
+    Route::get('/two-factor',[\App\Http\Controllers\TwoFactorController::class,'challenge'])->middleware('throttle:60,1,challenge-pages:')->name('two-factor.challenge');
+    Route::post('/two-factor',[\App\Http\Controllers\TwoFactorController::class,'answer'])->middleware('throttle:5,1,two-factor:')->name('two-factor.answer');
     Route::post('/register',[PortalAuthController::class,'register'])->middleware(['throttle:5,1',\App\Http\Middleware\VerifyFormChallenge::class.':register']);
 });
 Route::post('/logout',[PortalAuthController::class,'logout'])->middleware('auth')->name('logout');
@@ -26,9 +28,17 @@ Route::middleware(['auth',RequireActiveOrganization::class])->group(function(){
     Route::get('/email/verify',[\App\Http\Controllers\AccountSecurityController::class,'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}',[\App\Http\Controllers\AccountSecurityController::class,'verify'])->middleware(['signed','throttle:6,1'])->name('verification.verify');
     Route::post('/email/verification-notification',[\App\Http\Controllers\AccountSecurityController::class,'resend'])->middleware('throttle:3,1')->name('verification.send');
+    Route::middleware('throttle:10,1,two-factor-setup:')->prefix('account/two-factor')->name('two-factor.')->group(function(){
+        Route::post('/start',[\App\Http\Controllers\TwoFactorController::class,'start'])->name('start');
+        Route::post('/confirm',[\App\Http\Controllers\TwoFactorController::class,'confirm'])->name('confirm');
+        Route::post('/cancel',[\App\Http\Controllers\TwoFactorController::class,'cancel'])->name('cancel');
+        Route::post('/recovery',[\App\Http\Controllers\TwoFactorController::class,'recovery'])->name('recovery');
+        Route::post('/disable',[\App\Http\Controllers\TwoFactorController::class,'disable'])->name('disable');
+        Route::post('/workspace',[\App\Http\Controllers\TwoFactorController::class,'requireForWorkspace'])->name('workspace');
+    });
     Route::post('/account/revoke-sessions',[\App\Http\Controllers\AccountSecurityController::class,'revoke'])->middleware('throttle:5,1')->name('account.revoke');
 });
-Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\RequireVerifiedPortalEmail::class])->group(function () {
+Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\RequireVerifiedPortalEmail::class,\App\Http\Middleware\RequireTwoFactorWhenEnforced::class])->group(function () {
     Route::middleware('throttle:portal-60')->prefix('projects')->group(function(){
         Route::get('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'index'])->name('projects.index');
         Route::post('/',[\App\Http\Controllers\ProjectWorkspaceController::class,'create'])->name('projects.create');

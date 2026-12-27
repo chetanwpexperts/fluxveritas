@@ -11,6 +11,9 @@ final class RequirePlatformAdmin
     {
         $user = $request->user();
         abort_unless($user && $user->is_active && $user->is_platform_admin, 404);
+        if (!\App\Portal\TwoFactor::enabled($user)) {
+            return redirect()->route('account.security')->with('status', 'Turn on two-factor login to use platform admin.');
+        }
         return $next($request);
     }
 }
