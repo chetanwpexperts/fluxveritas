@@ -4,7 +4,7 @@
 <p><a href="{{ route('mapping.index') }}">Preview JSON mapping with synthetic data</a></p>
 <p><a href="{{ route('tools.index') }}">Back to integrations</a></p>
 <section class="panel"><h1>Quick connect</h1>
-<p>Connect your store or payment gateway in two minutes. No technical setup: we check every event's signature, keep only its ID, type and time, and never store order or customer details.</p>
+<p>Connect your store, payments, WhatsApp or a Google Sheet in a few minutes. No technical setup: we check every event's signature, keep only its ID, type and time, and never store order or customer details.</p>
 <div class="grid quick-connect">
 <form class="panel" method="post" action="{{ route('webhooks.quick','shopify') }}">@csrf
 <h2>Shopify</h2>
@@ -21,6 +21,21 @@
 <label>Name<input name="name" value="Razorpay" required maxlength="120"></label>
 <input type="hidden" name="starter_alerts" value="0"><label class="checkbox"><input type="checkbox" name="starter_alerts" value="1" checked> Also add recommended alerts (failing payments, rising refunds)</label>
 <button>Connect Razorpay</button></form>
+<form class="panel" method="post" action="{{ route('webhooks.quick','whatsapp') }}">@csrf
+<h2>WhatsApp Business</h2>
+<p>Customer messages and delivery problems from the WhatsApp Business Platform (Cloud API).</p>
+<ol class="steps"><li>In your Meta app, open <strong>App settings → Basic</strong> and copy the <strong>App secret</strong>.</li><li>Paste it below and click Connect.</li><li>On the next page, copy the address and verify token into <strong>WhatsApp → Configuration → Webhook</strong>.</li></ol>
+<label>Name<input name="name" value="WhatsApp Business" required maxlength="120"></label>
+<label>Meta app secret<input name="secret" required pattern="[A-Fa-f0-9]{32}" maxlength="32" autocomplete="off" placeholder="32 characters from Meta"></label>
+<input type="hidden" name="starter_alerts" value="0"><label class="checkbox"><input type="checkbox" name="starter_alerts" value="1" checked> Also add recommended alerts (messages failing to deliver, no customer messages in 24 hours)</label>
+<button>Connect WhatsApp</button></form>
+<form class="panel" method="post" action="{{ route('webhooks.quick','sheets') }}">@csrf
+<h2>Google Sheets</h2>
+<p>New rows in a sheet, for example orders or leads from a Google Form.</p>
+<ol class="steps"><li>Click Connect. We create a private address and secret.</li><li>Copy the ready-made script into your sheet under <strong>Extensions → Apps Script</strong>.</li><li>Add a trigger so it runs when a row is added.</li></ol>
+<label>Name<input name="name" value="Google Sheets" required maxlength="120"></label>
+<input type="hidden" name="starter_alerts" value="0"><label class="checkbox"><input type="checkbox" name="starter_alerts" value="1" checked> Also add a recommended alert (no new rows in 24 hours)</label>
+<button>Connect Google Sheets</button></form>
 </div></section>
 <section class="panel"><h1>Inbound webhooks</h1><p>Accept signed events from external tools or a customer-controlled adapter. Only event ID, type and timestamp are retained. Do not put personal information into those fields.</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif

@@ -34,14 +34,18 @@ final class WebhookSourceController extends Controller {
         $org=$this->org($request);
         abort_unless(in_array($provider,\App\FluxConnect\WebhookProviders::PROVIDERS,true),404);
         $data=$request->validate(['name'=>['required','string','max:120'],'starter_alerts'=>['sometimes','boolean'],
-            'secret'=>$provider==='shopify'?['required','string','min:16','max:200','regex:/\\A[\\x21-\\x7E]+\\z/']:['prohibited']]);
+            'secret'=>match($provider){
+                'shopify'=>['required','string','min:16','max:200','regex:/\\A[\\x21-\\x7E]+\\z/'],
+                'whatsapp'=>['required','string','regex:/\\A[a-fA-F0-9]{32}\\z/'],
+                default=>['prohibited'],
+            }]);
         $source=DB::transaction(function()use($org,$data,$provider){
             ResourceLimits::lock($org);
             abort_if(WebhookSource::where('organization_id',$org)->count()>=ResourceLimits::limit('webhook_sources',$org),429,'Workspace webhook source limit reached.');
             $source=WebhookSource::create(['organization_id'=>$org,'public_id'=>(string)Str::uuid(),'name'=>$data['name'],'provider'=>$provider,
-                // Shopify issues its own signing secret; for Razorpay we generate one for the customer to paste there.
-                'secret'=>$provider==='shopify'?$data['secret']:bin2hex(random_bytes(24)),
-                'mapping'=>['external_id'=>'id','kind'=>'type','occurred_at'=>'timestamp']]);
+                // Shopify and Meta issue their own signing secrets; for Razorpay and Google Sheets we generate one.
+                'secret'=>match($provider){'shopify'=>$data['secret'],'whatsapp'=>strtolower($data['secret']),default=>bin2hex(random_bytes(24))},
+                'mapping'=>$provider==='sheets'?['external_id'=>'id','kind'=>'type','occurred_at'=>'occurred_at']:['external_id'=>'id','kind'=>'type','occurred_at'=>'timestamp']]);
             if(!empty($data['starter_alerts'])){
                 foreach(\App\FluxConnect\WebhookProviders::STARTER_RULES[$provider] as $rule){
                     if(\App\Models\BusinessRule::where('organization_id',$org)->count()>=50){break;}
@@ -54,7 +58,7 @@ final class WebhookSourceController extends Controller {
     }
     public function rotate(Request $request,int $id){
         $source=WebhookSource::where('organization_id',$this->org($request))->findOrFail($id);
-        abort_if($source->provider==='shopify',422,'Shopify issues this secret. Delete the source and connect again with the new Shopify secret.');
+        abort_if(in_array($source->provider,['shopify','whatsapp'],true),422,'This secret comes from '.($source->provider==='shopify'?'Shopify':'Meta').'. Delete the source and connect again with the new secret.');
         $source->update(['secret'=>bin2hex(random_bytes(32))]);
         return response()->view('portal.webhook-secret',['source'=>$source])->header('Cache-Control','no-store');
     }
