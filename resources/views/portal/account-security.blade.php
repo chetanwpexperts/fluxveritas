@@ -14,7 +14,9 @@ $setup=$twoFactorOn?null:\App\Http\Controllers\TwoFactorController::setupDetails
 $workspaceRequires=\App\Http\Controllers\TwoFactorController::workspaceRequires($user);
 @endphp
 <section class="panel"><h2>Two-factor login</h2>
-@if($twoFactorOn)
+@if(!$verified)
+<p>Verify your email address first, then you can turn on two-factor login.</p>
+@elseif($twoFactorOn)
 <p><strong>On.</strong> Signing in needs your password and a code from your authenticator app. Recovery codes left: {{ \App\Portal\TwoFactor::recoveryLeft($user) }}.</p>
 <form method="post" action="{{ route('two-factor.recovery') }}">@csrf<label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><button>Make new recovery codes</button></form>
 @unless($workspaceRequires||$user->is_platform_admin)
@@ -32,7 +34,7 @@ $workspaceRequires=\App\Http\Controllers\TwoFactorController::workspaceRequires(
 <form method="post" action="{{ route('two-factor.start') }}">@csrf<label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><button>Set up two-factor login</button></form>
 @endif
 </section>
-@if($user->role==='owner')
+@if($user->role==='owner'&&$verified)
 <section class="panel"><h2>Require two-factor for this workspace</h2>
 <p>{{ $workspaceRequires?'Everyone in this workspace must use two-factor login.':'Two-factor login is optional for members.' }}</p>
 <form method="post" action="{{ route('two-factor.workspace') }}">@csrf<input type="hidden" name="required" value="{{ $workspaceRequires?0:1 }}">

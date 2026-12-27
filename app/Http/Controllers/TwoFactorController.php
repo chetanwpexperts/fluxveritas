@@ -58,6 +58,7 @@ final class TwoFactorController extends Controller
     public function start(Request $request)
     {
         $request->validate(['current_password' => ['required', 'current_password']]);
+        abort_unless($request->user()->hasVerifiedEmail(), 403, 'Verify your email address first.');
         TwoFactor::begin($request->user());
         return redirect()->route('account.security')->with('status', 'Scan the key into your authenticator app, then enter a code to finish.');
     }
