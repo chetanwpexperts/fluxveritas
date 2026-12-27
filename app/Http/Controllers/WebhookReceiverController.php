@@ -49,7 +49,9 @@ final class WebhookReceiverController extends Controller {
             }
             return $new;
         });
-        return response()->json(['accepted'=>true,'duplicate'=>$created===0,'events'=>$created],$created>0?201:200);
+        // Single-event sources keep their original response; WhatsApp also reports how many events were new.
+        $body=['accepted'=>true,'duplicate'=>$created===0]+($provider==='whatsapp'?['events'=>$created]:[]);
+        return response()->json($body,$created>0?201:200);
     }
     /** Meta checks the address once when the webhook is added: echo hub.challenge if the verify token matches. */
     public function handshake(Request $request,string $publicId){
