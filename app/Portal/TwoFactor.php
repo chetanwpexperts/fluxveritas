@@ -16,7 +16,8 @@ final class TwoFactor
 
     public static function enabled(User $user): bool
     {
-        return $user->two_factor_confirmed_at !== null && $user->two_factor_secret !== null;
+        // Read from the database, not the in-memory user, so a change made earlier in this request counts.
+        return DB::table('users')->where('id', $user->id)->whereNotNull('two_factor_confirmed_at')->whereNotNull('two_factor_secret')->exists();
     }
 
     /** Starts setup with a new secret; nothing is enforced until confirmed. Returns the secret. */
