@@ -60,6 +60,8 @@ Route::middleware(['auth',RequireActiveOrganization::class,\App\Http\Middleware\
         Route::post('/workspaces/{organization}/plan',[\App\Http\Controllers\PlatformAdminController::class,'plan'])->whereNumber('organization')->name('plan');
         Route::post('/workspaces/{organization}/suspend',[\App\Http\Controllers\PlatformAdminController::class,'suspend'])->whereNumber('organization')->name('suspend');
         Route::post('/workspaces/{organization}/reactivate',[\App\Http\Controllers\PlatformAdminController::class,'reactivate'])->whereNumber('organization')->name('reactivate');
+        Route::post('/workspaces/{organization}/offer/approve',[\App\Http\Controllers\PlatformAdminController::class,'approveOffer'])->whereNumber('organization')->name('offer.approve');
+        Route::post('/workspaces/{organization}/offer/reject',[\App\Http\Controllers\PlatformAdminController::class,'rejectOffer'])->whereNumber('organization')->name('offer.reject');
         Route::post('/workspaces/{organization}/users/{user}',[\App\Http\Controllers\PlatformAdminController::class,'user'])->whereNumber(['organization','user'])->name('user');
     });
     Route::middleware('throttle:portal-30')->prefix('members')->group(function(){

@@ -11,6 +11,17 @@
 <section class="panel"><h2>Usage</h2>
 @foreach($usage as $key=>[$label,$used])<p>{{ $label }}: {{ number_format($used) }} of {{ number_format($limits[$key]) }}</p>@endforeach</section>
 @unless($own)
+@if($offerStatus!=='none')
+<section class="panel"><h2>Launch offer</h2>
+<p>Status: <strong>{{ ['pending'=>'Waiting for your review','active'=>'Active until '.($org->offer_ends_at ? \Illuminate\Support\Carbon::parse($org->offer_ends_at)->format('j M Y') : ''),'rejected'=>'Rejected','ended'=>'Ended'][$offerStatus] }}</strong>@if($org->offer_requested_at) · requested {{ $org->offer_requested_at }}@endif</p>
+@if($offerStatus==='pending')
+<div class="grid">
+<form method="post" action="{{ route('platform.offer.approve',$org->id) }}">@csrf<label>Your password<input type="password" name="current_password" required autocomplete="current-password"></label><button>Approve: Team plan free for {{ \App\Portal\LaunchOffer::months() }} months</button></form>
+<form method="post" action="{{ route('platform.offer.reject',$org->id) }}">@csrf<label>Reason<input name="reason" required maxlength="200" placeholder="For example: duplicate or fake sign-up"></label><label>Your password<input type="password" name="current_password" required autocomplete="current-password"></label><button>Reject request</button></form>
+</div>
+@endif
+</section>
+@endif
 <div class="grid">
 <section class="panel"><h2>Plan</h2>
 <form method="post" action="{{ route('platform.plan',$org->id) }}">@csrf

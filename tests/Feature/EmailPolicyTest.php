@@ -44,6 +44,19 @@ class EmailPolicyTest extends TestCase
         $this->actingAs($owner)->post('/members/invite', ['email' => 'helper@gmail.com', 'role' => 'member'])->assertOk();
     }
 
+    public function test_new_temporary_domains_are_caught_by_their_mail_servers(): void
+    {
+        config(['portal.email_dns_check' => true]);
+        \Illuminate\Support\Facades\DB::table('disposable_mail_servers')->insert(['kind' => 'host', 'value' => 'mx.no-such-temp-service.invalid', 'domains' => 40, 'updated_at' => now()]);
+        $this->assertTrue(EmailPolicy::sharedProvider('gmail-smtp-in.l.google.com'));
+        $this->assertTrue(EmailPolicy::sharedProvider('route1.mx.cloudflare.net'));
+        $this->assertFalse(EmailPolicy::sharedProvider('mx.no-such-temp-service.invalid'));
+        // A domain with no records is not matched, and a failed lookup never blocks anyone by itself.
+        $this->assertFalse(EmailPolicy::usesDisposableMailServer('owner@no-such-place.invalid'));
+        config(['portal.email_dns_check' => false]);
+        $this->assertFalse(EmailPolicy::usesDisposableMailServer('owner@anything.invalid'));
+    }
+
     public function test_domains_that_cannot_receive_mail_are_refused_when_the_dns_check_is_on(): void
     {
         config(['portal.email_dns_check' => true]);
@@ -62,13 +75,13 @@ class EmailPolicyTest extends TestCase
         $first = $this->user('name+1@gmail.com');
         $second = $this->user('n.ame@gmail.com');
         $other = $this->user('someone.else@gmail.com');
-        $this->assertTrue(LaunchOffer::grant($first->organization_id, $first->email));
-        $this->assertFalse(LaunchOffer::grant($second->organization_id, $second->email));
+        $this->assertTrue(LaunchOffer::request($first->organization_id, $first->email));
+        $this->assertFalse(LaunchOffer::request($second->organization_id, $second->email));
         $this->assertSame('free', PlanCatalog::plan($second->organization_id));
-        $this->assertTrue(LaunchOffer::grant($other->organization_id));
+        $this->assertTrue(LaunchOffer::request($other->organization_id));
 
         // An account created before the rule, with a temporary address, gets no offer.
         $old = $this->user('old@mailinator.com');
-        $this->assertFalse(LaunchOffer::grant($old->organization_id));
+        $this->assertFalse(LaunchOffer::request($old->organization_id));
     }
 }
