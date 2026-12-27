@@ -53,7 +53,7 @@ final class LaunchOffer
             return false;
         }
         $claim = EmailPolicy::mailboxKey($ownerEmail);
-        return DB::transaction(function () use ($org) {
+        return DB::transaction(function () use ($org, $claim) {
             $state = DB::table('launch_offer_state')->where('id', 1)->lockForUpdate()->first();
             if (!$state || (int) $state->granted >= self::cap()) {
                 return false;
