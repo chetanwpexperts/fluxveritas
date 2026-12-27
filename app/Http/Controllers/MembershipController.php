@@ -29,7 +29,7 @@ final class MembershipController extends Controller {
     }
     public function invite(Request $request){
         $org=$this->org($request);
-        $data=$request->validate(['email'=>['required','email','max:255'],'role'=>['required','in:'.implode(',',Permissions::ROLES)]]);
+        $data=$request->validate(['email'=>['required','email','max:255',\App\Portal\EmailPolicy::rule()],'role'=>['required','in:'.implode(',',Permissions::ROLES)]]);
         abort_unless($this->canManageRole($request->user(),$data['role']),403);
         $email=strtolower($data['email']);$token=bin2hex(random_bytes(32));
         DB::transaction(function()use($org,$request,$data,$email,$token){

@@ -111,6 +111,7 @@
     "app/Portal/ConflictDetector.php": "LegacyBusiness",
     "app/Portal/DashboardPreferences.php": "LegacyBusiness",
     "app/Portal/DecisionEngine.php": "LegacyBusiness",
+    "app/Portal/EmailPolicy.php": "LegacyBusiness",
     "app/Portal/EntityMapping.php": "LegacyBusiness",
     "app/Portal/EvidenceEngine.php": "LegacyBusiness",
     "app/Portal/ExecutiveCenter.php": "LegacyBusiness",

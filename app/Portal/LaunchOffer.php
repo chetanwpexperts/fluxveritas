@@ -43,11 +43,16 @@ final class LaunchOffer
     }
 
     /** Grants the offer once per workspace, only to a workspace still on Free, while places remain. */
-    public static function grant(int $org): bool
+    public static function grant(int $org, ?string $ownerEmail = null): bool
     {
         if (!self::enabled() || !isset(PlanCatalog::PLANS[self::plan()])) {
             return false;
         }
+        $ownerEmail ??= (string) DB::table('users')->where('organization_id', $org)->where('role', 'owner')->orderBy('id')->value('email');
+        if ($ownerEmail === '' || EmailPolicy::disposable($ownerEmail)) {
+            return false;
+        }
+        $claim = EmailPolicy::mailboxKey($ownerEmail);
         return DB::transaction(function () use ($org) {
             $state = DB::table('launch_offer_state')->where('id', 1)->lockForUpdate()->first();
             if (!$state || (int) $state->granted >= self::cap()) {
@@ -57,9 +62,13 @@ final class LaunchOffer
             if (!$row || $row->offer_granted_at !== null || $row->suspended_at !== null || ($row->plan ?? 'free') !== 'free') {
                 return false;
             }
+            // One offer per mailbox: name+1@gmail.com and n.ame@gmail.com count as name@gmail.com.
+            if (DB::table('organizations')->where('offer_claim_hash', $claim)->exists()) {
+                return false;
+            }
             PlanCatalog::assign($org, self::plan());
             DB::table('organizations')->where('id', $org)->update([
-                'offer_granted_at' => now(), 'offer_ends_at' => now()->addMonthsNoOverflow(self::months()), 'updated_at' => now(),
+                'offer_granted_at' => now(), 'offer_ends_at' => now()->addMonthsNoOverflow(self::months()), 'offer_claim_hash' => $claim, 'updated_at' => now(),
             ]);
             DB::table('launch_offer_state')->where('id', 1)->update(['granted' => (int) $state->granted + 1]);
             return true;

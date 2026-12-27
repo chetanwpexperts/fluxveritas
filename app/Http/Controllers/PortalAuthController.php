@@ -14,7 +14,7 @@ class PortalAuthController extends Controller
         $data = $request->validate([
             'organization' => ['required','string','max:150'],
             'name' => ['required','string','max:150'],
-            'email' => ['required','email','max:255','unique:users,email'],
+            'email' => ['required','email','max:255','unique:users,email',\App\Portal\EmailPolicy::rule()],
             'password' => ['required','confirmed','max:72',Password::min(12)],
         ]);
         $user = DB::transaction(function () use ($data) {
