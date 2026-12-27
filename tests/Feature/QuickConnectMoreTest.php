@@ -24,7 +24,7 @@ class QuickConnectMoreTest extends TestCase
         return $u;
     }
 
-    private function post(WebhookSource $s, string $body, array $server)
+    private function send(WebhookSource $s, string $body, array $server)
     {
         return $this->call('POST', '/api/fluxconnect/webhooks/'.$s->public_id, [], [], [], $server + ['CONTENT_TYPE' => 'application/json'], $body);
     }
@@ -58,9 +58,9 @@ class QuickConnectMoreTest extends TestCase
              ['id' => 'wamid.AAA222', 'timestamp' => '1766800005', 'type' => 'text', 'text' => ['body' => 'Hi']]],
             [['id' => 'wamid.OUT1', 'status' => 'failed', 'timestamp' => '1766800010', 'recipient_id' => '919999999999']]);
         $sig = 'sha256='.hash_hmac('sha256', $body, self::APP_SECRET);
-        $this->post($s, $body, ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.str_repeat('0', 64)])->assertStatus(401);
-        $this->post($s, $body, ['HTTP_X_HUB_SIGNATURE_256' => $sig])->assertCreated()->assertJson(['events' => 3]);
-        $this->post($s, $body, ['HTTP_X_HUB_SIGNATURE_256' => $sig])->assertOk()->assertJson(['duplicate' => true]);
+        $this->send($s, $body, ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.str_repeat('0', 64)])->assertStatus(401);
+        $this->send($s, $body, ['HTTP_X_HUB_SIGNATURE_256' => $sig])->assertCreated()->assertJson(['events' => 3]);
+        $this->send($s, $body, ['HTTP_X_HUB_SIGNATURE_256' => $sig])->assertOk()->assertJson(['duplicate' => true]);
         $kinds = WebhookEvent::where('webhook_source_id', $s->id)->pluck('kind')->sort()->values()->all();
         $this->assertSame(['whatsapp.message.received', 'whatsapp.message.received', 'whatsapp.status.failed'], $kinds);
         // Nothing from the message is stored: no text, no phone number, no raw message ID.
@@ -69,10 +69,10 @@ class QuickConnectMoreTest extends TestCase
         }
         // The same message later marked delivered is a separate event.
         $delivered = $this->whatsappBody([], [['id' => 'wamid.OUT1', 'status' => 'delivered', 'timestamp' => '1766800020']]);
-        $this->post($s, $delivered, ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $delivered, self::APP_SECRET)])->assertCreated();
+        $this->send($s, $delivered, ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $delivered, self::APP_SECRET)])->assertCreated();
         // A signed delivery with nothing tracked is acknowledged so Meta does not retry.
         $empty = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => 'account_update', 'value' => ['event' => 'x']]]]]]);
-        $this->post($s, $empty, ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $empty, self::APP_SECRET)])->assertOk()->assertJson(['events' => 0]);
+        $this->send($s, $empty, ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $empty, self::APP_SECRET)])->assertOk()->assertJson(['events' => 0]);
 
         $this->actingAs($owner)->post('/integrations/webhooks/'.$s->id.'/rotate')->assertStatus(422);
     }
@@ -89,9 +89,9 @@ class QuickConnectMoreTest extends TestCase
         $body = json_encode(['id' => '1AbCdEfGhIjKlMnOpQrS-0-12', 'type' => 'sheets.row.added', 'occurred_at' => now()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $ts = (string) now()->timestamp;
         $server = ['HTTP_X_FLUX_TIMESTAMP' => $ts, 'HTTP_X_FLUX_SIGNATURE' => hash_hmac('sha256', $ts.'.'.$body, $s->secret)];
-        $this->post($s, $body, $server)->assertCreated();
-        $this->post($s, $body, $server)->assertOk()->assertJson(['duplicate' => true]);
-        $this->post($s, $body, ['HTTP_X_FLUX_TIMESTAMP' => $ts, 'HTTP_X_FLUX_SIGNATURE' => str_repeat('a', 64)])->assertStatus(401);
+        $this->send($s, $body, $server)->assertCreated();
+        $this->send($s, $body, $server)->assertOk()->assertJson(['duplicate' => true]);
+        $this->send($s, $body, ['HTTP_X_FLUX_TIMESTAMP' => $ts, 'HTTP_X_FLUX_SIGNATURE' => str_repeat('a', 64)])->assertStatus(401);
         $this->assertSame('sheets.row.added', WebhookEvent::where('webhook_source_id', $s->id)->value('kind'));
     }
 }
