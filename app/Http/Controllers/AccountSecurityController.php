@@ -23,7 +23,7 @@ final class AccountSecurityController extends Controller {
     public function verify(EmailVerificationRequest $request){
         $request->fulfill();
         $user=$request->user();
-        if($user->role==='owner'&&\App\Portal\LaunchOffer::grant((int)$user->organization_id)){
+        if($user->role==='owner'&&\App\Portal\LaunchOffer::grant((int)$user->organization_id,$user->email)){
             return redirect()->route('account.security')->with('status','Email verified. Your workspace has the launch offer: the Team plan free for '.\App\Portal\LaunchOffer::months().' months. See Plans & usage for the end date.');
         }
         return redirect()->route('account.security')->with('status','Email verified.');
